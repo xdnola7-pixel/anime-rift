@@ -1,0 +1,331 @@
+/* Anime Rift V71 · lobby online, Firebase ID token y 5 jugadores.
+ * La simulación del combate se integrará al motor V68 en una fase posterior.
+ * Este módulo no reemplaza VS CPU, VS local ni el Modo Historia.
+ */
+(() => {
+  'use strict';
+  if (window.AnimeRiftV71) return;
+  const config = window.AnimeRiftMultiplayerConfig || {};
+  const maps = { neo_tokio: 'NEO TOKIO', templo_sakura: 'TEMPLO SAKURA', el_vacio: 'EL VACÍO' };
+  const phrases = [
+    'No naciste para mirar la grieta desde lejos.',
+    'El rival que esperas también está preparando su mejor técnica.',
+    'Una victoria empieza mucho antes del primer golpe.',
+    'Cinco voluntades. Una arena. Ningún destino escrito.',
+    'Que el miedo se quede fuera del portal.',
+    'Cuando el mapa despierte, que tu voluntad no tiemble.',
+    'La leyenda no se hereda: se pelea.',
+    'Respira. El siguiente combate puede cambiarlo todo.',
+  ];
+  const serverUrl = typeof config.serverUrl === 'string' ? config.serverUrl.trim() : '';
+  const validUrl = /^wss:\/\/[^\s/?#]+(?:\/[^\s?#]*)?$/.test(serverUrl) ||
+    /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?:\/[^\s?#]*)?$/.test(serverUrl);
+  let root, openButton, socket, playerId = null, room = null, publicRooms = [];
+  let quoteTimer = null, loadingMatch = null, connected = false;
+  let pendingConnect = false, lastMessage = '';
+  const identity = () => window.AnimeRiftV69?.getIdentity?.();
+  const $ = selector => root?.querySelector(selector);
+
+  function note(message, isError = false) {
+    lastMessage = String(message || '');
+    const node = $('[data-rift-status]');
+    if (node) { node.textContent = lastMessage; node.dataset.error = String(isError); }
+  }
+  function send(type, options = {}) {
+    if (!connected || socket?.readyState !== WebSocket.OPEN) {
+      note('Aún no hay conexión con el servidor. Pulsa ACTUALIZAR para reconectar.', true);
+      return false;
+    }
+    socket.send(JSON.stringify({ type, ...options }));
+    return true;
+  }
+  function stopQuotes() {
+    if (quoteTimer) clearInterval(quoteTimer);
+    quoteTimer = null;
+    loadingMatch = null;
+  }
+
+  async function connect() {
+    if (connected || pendingConnect) return;
+    if (!validUrl) { note('Servidor en preparación. La dirección WSS se configurará al publicarlo.', true); return; }
+    const user = identity();
+    if (!user?.id || user.provider === 'guest') {
+      note('Para jugar online necesitas entrar con Google o tu usuario y contraseña.', true);
+      return;
+    }
+    if (typeof window.AnimeRiftGoogleNative?.getMultiplayerToken !== 'function') {
+      note('Actualiza el juego para activar la sesión online.', true);
+      return;
+    }
+    pendingConnect = true;
+    note('Verificando tu sesión de Firebase…');
+    try {
+      const token = await window.AnimeRiftGoogleNative.getMultiplayerToken();
+      if (!token || typeof token !== 'string') throw new Error('No recibimos la sesión.');
+      socket = new WebSocket(serverUrl);
+      socket.addEventListener('open', () => {
+        // ID token only in the encrypted WebSocket message, never in URL or storage.
+        socket.send(JSON.stringify({ type: 'auth', token, name: user.name || 'Jugador' }));
+        note('Conectando con el servidor de salas…');
+      });
+      socket.addEventListener('message', event => {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'welcome') {
+          playerId = msg.playerId;
+          connected = true;
+          pendingConnect = false;
+          note('Conectado · Cuenta de Firebase verificada ✓');
+          send('list');
+        } else if (msg.type === 'rooms' && Array.isArray(msg.rooms)) {
+          publicRooms = msg.rooms;
+          renderPublicRooms();
+        } else if (msg.type === 'room' && Array.isArray(msg.players)) {
+          room = msg;
+          if (room.phase !== 'loading') stopQuotes();
+          renderLobby();
+        } else if (msg.type === 'left') {
+          room = null;
+          stopQuotes();
+          renderLobby();
+        } else if (msg.type === 'error') {
+          note(String(msg.message || 'Error de sala.').slice(0, 180), true);
+        } else if (msg.type === 'match_loading') {
+          beginLoading(msg.matchId);
+        } else if (msg.type === 'match_start') {
+          stopQuotes();
+          note('Jugadores sincronizados · Servidor listo ✓');
+          window.dispatchEvent(new CustomEvent('animerift:multiplayer-match', { detail: msg }));
+          renderLobby();
+        } else if (msg.type === 'relay') {
+          window.dispatchEvent(new CustomEvent('animerift:multiplayer-relay', { detail: msg }));
+        }
+      });
+      socket.addEventListener('close', () => {
+        connected = false;
+        pendingConnect = false;
+        playerId = null;
+        room = null;
+        stopQuotes();
+        note('Servidor desconectado. Reconecta para buscar salas.', true);
+        renderLobby();
+      });
+      socket.addEventListener('error', () => {
+        note('No pudimos conectar con el servidor online. Verifica la conexión.', true);
+      });
+    } catch {
+      pendingConnect = false;
+      note('Tu sesión venció. Vuelve a iniciar sesión desde Cuenta.', true);
+    }
+  }
+
+  function fighterLabel(id) {
+    if (!Number.isInteger(id) || id < 0) return 'SIN PERSONAJE';
+    try {
+      const fighters = typeof roster !== 'undefined' ? roster : null;
+      const item = Array.isArray(fighters) ? fighters[id] : null;
+      if (typeof item === 'string') return item.slice(0, 34);
+      return String(item?.name || item?.displayName || 'Luchador ' + (id + 1)).slice(0, 34);
+    } catch { return 'Luchador ' + (id + 1); }
+  }
+
+  function renderPublicRooms() {
+    const area = $('[data-rift-rooms]');
+    if (!area) return;
+    area.replaceChildren();
+    if (!publicRooms.length) {
+      const empty = document.createElement('p');
+      empty.className = 'rift71-empty';
+      empty.textContent = 'No hay salas públicas libres. Sé quien abra la primera grieta.';
+      area.appendChild(empty);
+      return;
+    }
+    for (const item of publicRooms.slice(0, 40)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'rift71-room-entry';
+      b.textContent = String(item.host || 'Jugador').slice(0, 20) + '  /  ' +
+        String(maps[item.mapId] || 'ARENA') + '  ·  ' +
+        String(item.players) + '/' + String(item.maxPlayers);
+      b.disabled = !connected || !!room;
+      b.addEventListener('click', () => send('join', { code: String(item.code) }));
+      area.appendChild(b);
+    }
+  }
+
+  function renderLobby() {
+    const listView = $('[data-rift-list-view]');
+    const lobbyView = $('[data-rift-lobby-view]');
+    const loadView = $('[data-rift-load-view]');
+    if (!listView || !lobbyView || !loadView) return;
+    listView.hidden = !!room;
+    lobbyView.hidden = !room;
+    loadView.hidden = !room || room.phase !== 'loading';
+    if (!room) { renderPublicRooms(); return; }
+    const own = room.players.find(p => p.id === playerId);
+    const host = room.hostId === playerId;
+    $('[data-rift-code]').textContent = room.code || '------';
+    $('[data-rift-visibility]').textContent = room.visibility === 'private' ? 'SALA PRIVADA' : 'SALA PÚBLICA';
+    $('[data-rift-occupancy]').textContent = room.players.length + '/' + room.maxPlayers;
+    const members = $('[data-rift-members]');
+    members.replaceChildren();
+    for (let i = 0; i < room.maxPlayers; i++) {
+      const p = room.players[i];
+      const item = document.createElement('div');
+      item.className = 'rift71-player' + (p?.id === playerId ? ' mine' : '');
+      const title = document.createElement('strong');
+      title.textContent = p ? (p.name + (p.id === room.hostId ? ' ★' : '')) : 'ESPERANDO RIVAL';
+      const detail = document.createElement('span');
+      detail.textContent = p ? fighterLabel(p.fighter) + ' · ' +
+        (room.phase === 'loading' ? (p.loaded ? 'CARGADO ✓' : 'CARGANDO…') : p.ready ? 'LISTO ✓' : 'PREPARÁNDOSE') :
+        'CUPO LIBRE';
+      item.append(title, detail);
+      members.appendChild(item);
+    }
+    const select = $('[data-rift-fighter]');
+    if (select && own && document.activeElement !== select) select.value = String(own.fighter ?? '');
+    if (select) select.disabled = room.phase !== 'lobby';
+    const map = $('[data-rift-map]');
+    if (map) { map.value = room.mapId; map.disabled = !host || room.phase !== 'lobby'; }
+    const ready = $('[data-rift-ready]');
+    if (ready) {
+      ready.disabled = room.phase !== 'lobby' || !own || own.fighter === null;
+      ready.textContent = own?.ready ? 'CANCELAR LISTO' : 'ESTOY LISTO';
+    }
+    const state = $('[data-rift-phase]');
+    if (state) state.textContent = room.phase === 'lobby' ? 'PREPARANDO COMBATE' :
+      room.phase === 'loading' ? 'ABRIENDO EL MAPA' : 'SALA SINCRONIZADA';
+    $('[data-rift-room-note]').textContent = room.phase === 'playing' ?
+      'Conexión de combate preparada. La integración con el motor de pelea llegará en la siguiente entrega.' :
+      'Al menos 2 jugadores. Todos deben elegir luchador y pulsar Listo.';
+    renderPublicRooms();
+  }
+
+  function beginLoading(matchId) {
+    if (!room || loadingMatch === matchId) return;
+    stopQuotes();
+    loadingMatch = matchId;
+    let index = 0;
+    const quote = $('[data-rift-quote]');
+    if (quote) quote.textContent = phrases[index];
+    quoteTimer = setInterval(() => {
+      index = (index + 1) % phrases.length;
+      if (quote) quote.textContent = phrases[index];
+    }, 4700);
+    renderLobby();
+    // Room loading waits for each client to confirm it mounted the arena UI.
+    setTimeout(() => {
+      if (room?.phase === 'loading' && loadingMatch === matchId) send('loaded');
+    }, 1600);
+  }
+
+  function open() {
+    if (!root) return;
+    root.hidden = false;
+    root.classList.add('open');
+    openButton.hidden = true;
+    connect();
+  }
+  function close() {
+    root.hidden = true;
+    root.classList.remove('open');
+    openButton.hidden = false;
+    // Keep room connection alive while the player navigates menus.
+  }
+  function mount() {
+    openButton = document.createElement('button');
+    openButton.id = 'rift71-open';
+    openButton.type = 'button';
+    openButton.textContent = '◈ BUSCAR SALAS PÚBLICAS';
+    openButton.addEventListener('click', open);
+    root = document.createElement('section');
+    root.id = 'rift71-overlay';
+    root.hidden = true;
+    root.innerHTML = '<div class="rift71-panel" role="dialog" aria-modal="true" aria-label="Multijugador">' +
+      '<header><span>◈ ANIME RIFT / ONLINE <small>V71 · PRUEBA</small></span>' +
+      '<button type="button" data-rift-action="close" aria-label="Cerrar">✕</button></header>' +
+      '<div class="rift71-headline"><b>LAS GRIETAS</b><strong>NO SE PELEAN SOLAS.</strong>' +
+      '<p>Encuentra rivales, elige tu luchador y prepara el siguiente combate.</p></div>' +
+      '<p class="rift71-status" data-rift-status role="status">Conectando…</p>' +
+      '<div data-rift-list-view><div class="rift71-actions">' +
+      '<button type="button" data-rift-action="quick">BUSCAR SALA PÚBLICA</button>' +
+      '<button type="button" data-rift-action="create">CREAR SALA PÚBLICA</button>' +
+      '<button type="button" data-rift-action="private">CREAR SALA PRIVADA</button></div>' +
+      '<div class="rift71-code-entry"><input data-rift-join-code maxlength="6" aria-label="Código de sala" placeholder="CÓDIGO DE SALA">' +
+      '<button type="button" data-rift-action="join">UNIRME</button></div>' +
+      '<div class="rift71-section-label">SALAS DISPONIBLES <button type="button" data-rift-action="refresh">↻ ACTUALIZAR</button></div>' +
+      '<div class="rift71-room-list" data-rift-rooms></div></div>' +
+      '<div data-rift-lobby-view hidden><div class="rift71-room-head"><span data-rift-visibility>SALA</span>' +
+      '<b data-rift-code>------</b><button type="button" data-rift-action="copy">COPIAR</button>' +
+      '<small data-rift-occupancy>1/5</small></div>' +
+      '<div class="rift71-members" data-rift-members></div>' +
+      '<div class="rift71-pickers"><label>LUCHADOR<select data-rift-fighter></select></label>' +
+      '<label>MAPA<select data-rift-map>' +
+      '<option value="neo_tokio">NEO TOKIO</option><option value="templo_sakura">TEMPLO SAKURA</option>' +
+      '<option value="el_vacio">EL VACÍO</option></select></label></div>' +
+      '<div class="rift71-actions"><button type="button" data-rift-ready>ESTOY LISTO</button>' +
+      '<button type="button" data-rift-action="leave">SALIR DE LA SALA</button></div>' +
+      '<p class="rift71-footnote" data-rift-room-note></p>' +
+      '<div class="rift71-load" data-rift-load-view hidden><span data-rift-phase>CARGANDO MAPA</span>' +
+      '<blockquote data-rift-quote>Que el miedo se quede fuera del portal.</blockquote></div></div>' +
+      '<footer>5 JUGADORES MÁX. <span>SIN CHAT · SOLO CUENTAS VERIFICADAS</span></footer></div>';
+    document.body.append(openButton, root);
+    const fighter = $('[data-rift-fighter]');
+    const option = document.createElement('option');
+    option.value = ''; option.textContent = 'SELECCIONA TU PERSONAJE';
+    fighter.appendChild(option);
+    for (let i = 0; i < 118; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = fighterLabel(i);
+      fighter.appendChild(opt);
+    }
+    fighter.addEventListener('change', () => {
+      if (fighter.value !== '') send('select', { fighter: Number(fighter.value) });
+    });
+    $('[data-rift-map]').addEventListener('change', event => send('map', { mapId: event.target.value }));
+    $('[data-rift-ready]').addEventListener('click', () => {
+      const own = room?.players.find(p => p.id === playerId);
+      if (own) send('ready', { value: !own.ready });
+    });
+    root.addEventListener('click', event => {
+      const action = event.target.closest('button[data-rift-action]')?.dataset.riftAction;
+      if (action === 'close') close();
+      if (action === 'refresh') { if (connected) send('list'); else connect(); }
+      if (action === 'create') send('create', { visibility: 'public' });
+      if (action === 'private') send('create', { visibility: 'private' });
+      if (action === 'quick') send('quick_join');
+      if (action === 'join') send('join', { code: $('[data-rift-join-code]').value.trim().toUpperCase() });
+      if (action === 'copy' && room?.code) {
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(room.code).then(() => note('Código copiado ✓'))
+            .catch(() => note('Copia el código de seis letras que aparece arriba.'));
+        } else note('Copia el código de seis letras que aparece arriba.');
+      }
+      if (action === 'leave') send('leave');
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !root.hidden) close();
+    });
+    window.addEventListener('animerift:identity', event => {
+      if (!event.detail?.id && socket) { socket.close(); }
+    });
+    // Avoid covering VS CPU / Historia with the lobby shortcut.
+    setInterval(() => {
+      if (root.hidden && openButton) {
+        try { openButton.hidden = typeof active !== 'undefined' && !!active; } catch {}
+      }
+    }, 1200);
+    renderPublicRooms();
+    note(validUrl ? 'Entra con tu cuenta para conectar.' : 'Servidor online pendiente de publicar.');
+  }
+  window.AnimeRiftV71 = Object.freeze({
+    open, close,
+    getRoom: () => room,
+    sendInput: payload => send('relay', { kind: 'input', payload }),
+    sendState: payload => send('relay', { kind: 'state', payload }),
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mount, { once: true });
+  } else mount();
+})();

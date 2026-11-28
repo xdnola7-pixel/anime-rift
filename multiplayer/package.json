@@ -1,12 +1,12 @@
 {
-  "name": "anime-rift-v69-private-rooms",
+  "name": "anime-rift-v71-online-rooms",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs"
   },
-  "dependencies": { "ws": "^8.18.0" }
+  "dependencies": { "ws": "^8.18.0", "firebase-admin": "^13.0.0" }
 }

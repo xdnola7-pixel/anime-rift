@@ -1,0 +1,41 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const folder = path.dirname(fileURLToPath(import.meta.url));
+export const V71_MARKER = '<!-- ANIME-RIFT-V71-ONLINE-ROOMS -->';
+
+export function validServerUrl(url) {
+  if (!url) return true;
+  return /^wss:\/\/[-a-zA-Z0-9.]+(?::\d{1,5})?(?:\/[-a-zA-Z0-9_/.]*)?$/.test(url) ||
+    /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?:\/[-a-zA-Z0-9_/.]*)?$/.test(url);
+}
+
+// Configures the same online lobby for the EXE and the APK.
+// The WebSocket endpoint is public; Firebase credentials never enter the HTML.
+export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVER_URL || '' }) {
+  if (!['pc', 'cel'].includes(platform)) throw new Error('Plataforma V71 inválida.');
+  if (!existsSync(index)) throw new Error('No existe el juego preparado: ' + index);
+  if (!validServerUrl(serverUrl)) {
+    throw new Error('RIFT_SERVER_URL debe ser wss://, o ws://localhost para pruebas locales.');
+  }
+  const html = readFileSync(index, 'utf8');
+  if (html.includes(V71_MARKER)) return false;
+  if (!html.includes('ANIME-RIFT-V70-COMBAT-PROGRESSION')) {
+    throw new Error('V71 requiere la instalación previa de V70.');
+  }
+  const target = path.join(path.dirname(index), 'v71');
+  mkdirSync(target, { recursive: true });
+  for (const name of ['client.js', 'v71.css']) {
+    copyFileSync(path.join(folder, name), path.join(target, name));
+  }
+  writeFileSync(path.join(target, 'config.js'),
+    'window.AnimeRiftMultiplayerConfig=Object.freeze(' +
+    JSON.stringify({ version: 71, serverUrl }) + ');\n', 'utf8');
+  const tags = V71_MARKER + '\n' +
+    '<link rel="stylesheet" href="v71/v71.css">\n' +
+    '<script src="v71/config.js" defer></script>\n' +
+    '<script src="v71/client.js" defer></script>\n';
+  writeFileSync(index, html.replace('</head>', tags + '</head>'), 'utf8');
+  return true;
+}

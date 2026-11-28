@@ -58,6 +58,11 @@ const api = {
     return identity(auth.currentUser);
   },
 
+  async getMultiplayerToken() {
+    // Short-lived Firebase ID token. Never persist it or put it in the WebSocket URL.
+    return (await currentUser()).getIdToken();
+  },
+
   async register(handle, password) {
     const name = validHandle(handle);
     if (typeof password !== 'string' || password.length < 8 || password.length > 72) {

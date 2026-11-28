@@ -51,6 +51,13 @@ const api = {
     return publicIdentity(user);
   },
 
+  async getMultiplayerToken() {
+    await currentUser();
+    const { token } = await firebase.getIdToken();
+    if (!token) throw new Error('Firebase no pudo renovar la sesión multijugador.');
+    return token;
+  },
+
   async register(handle, password) {
     const name = validHandle(handle);
     if (typeof password !== 'string' || password.length < 8 || password.length > 72) {

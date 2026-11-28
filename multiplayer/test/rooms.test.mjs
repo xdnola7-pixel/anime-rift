@@ -1,51 +1,93 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RoomRegistry, RoomError, FIGHTER_COUNT } from '../rooms.mjs';
+import { RoomRegistry, RoomError, FIGHTER_COUNT, MAX_PLAYERS, MAPS } from '../rooms.mjs';
 
-test('creates unique-looking six-character room codes', () => {
-  const rooms = new RoomRegistry();
-  const codes = new Set(Array.from({ length: 200 }, (_, i) => rooms.create(`player-${i}`, 'Jugador').code));
+test('codes are unique and unreadable; room count is bounded', () => {
+  const rooms = new RoomRegistry({ maxRooms: 200 });
+  const codes = new Set(Array.from({ length: 200 }, (_, i) => rooms.create('p-' + i, 'Jugador').code));
   assert.equal(codes.size, 200);
   for (const code of codes) assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.throws(() => rooms.create('overflow', 'Jugador'), e => e.code === 'SERVER_FULL');
 });
 
-test('private rooms accept two players, reject third and unknown codes', () => {
+test('public rooms show in search, private rooms only by code', () => {
   const rooms = new RoomRegistry();
-  const first = rooms.create('host', 'Kaien');
-  assert.equal(rooms.join('friend', first.code.toLowerCase(), 'Amiga').players.length, 2);
-  assert.throws(() => rooms.join('third', first.code, 'Third'), e => e.code === 'FULL');
-  assert.throws(() => rooms.join('third', 'AAAAAA', 'Third'), e => e.code === 'NOT_FOUND');
+  const privateRoom = rooms.create('private', 'Kaien', { visibility: 'private' });
+  const publicRoom = rooms.create('public', 'Rem', { visibility: 'public' });
+  assert.equal(rooms.publicRooms().length, 1);
+  assert.equal(rooms.publicRooms()[0].code, publicRoom.code);
+  assert.equal(rooms.join('friend', privateRoom.code.toLowerCase(), 'Rin').players.length, 2);
+  assert.equal(rooms.joinPublic('another', 'Miku').code, publicRoom.code);
+  assert.throws(() => rooms.join('bot', 'AAAAAA', 'Bot'), e => e.code === 'NOT_FOUND');
+  assert.throws(() => rooms.create('another', 'Miku'), e => e.code === 'ALREADY_IN_ROOM');
 });
 
-test('selection is bounded and both fighters must ready up', () => {
+test('one public room holds five fighters and rejects the sixth', () => {
   const rooms = new RoomRegistry();
-  const room = rooms.create('host', 'H');
-  rooms.join('guest', room.code, 'G');
+  const { code } = rooms.create('p0', 'Anfitrión');
+  for (let i = 1; i < MAX_PLAYERS; i++) {
+    assert.equal(rooms.join('p' + i, code, 'Rival ' + i).players.length, i + 1);
+  }
+  assert.equal(rooms.publicRooms().length, 0);
+  assert.throws(() => rooms.join('sixth', code, 'Sexto'), e => e.code === 'FULL');
+});
+
+test('host picks map; selecting characters or changing the map clears readiness', () => {
+  const rooms = new RoomRegistry();
+  const { code } = rooms.create('host', 'H');
+  rooms.join('guest', code, 'G');
+  assert.throws(() => rooms.chooseMap('guest', MAPS[2]), e => e.code === 'NOT_HOST');
+  assert.throws(() => rooms.chooseMap('host', 'unknown'), e => e.code === 'BAD_MAP');
+  assert.equal(rooms.chooseMap('host', MAPS[2]).mapId, MAPS[2]);
   assert.throws(() => rooms.select('host', FIGHTER_COUNT), e => e.code === 'BAD_FIGHTER');
   assert.throws(() => rooms.ready('host', true), e => e.code === 'NO_FIGHTER');
   rooms.select('host', 0);
   rooms.select('guest', FIGHTER_COUNT - 1);
-  assert.equal(rooms.ready('host', true).started, false);
-  assert.equal(rooms.ready('guest', true).started, true);
-  assert.throws(() => rooms.select('guest', 4), e => e.code === 'IN_PROGRESS');
+  rooms.ready('host', true);
+  assert.equal(rooms.select('guest', 1).players.some(p => p.ready), false);
+  rooms.ready('host', true);
+  assert.equal(rooms.chooseMap('host', MAPS[1]).players.some(p => p.ready), false);
+  assert.ok(RoomError.prototype instanceof Error);
 });
 
-test('only host publishes match state; both participants may send inputs', () => {
+test('two to five players must ready and load before battle starts', () => {
   const rooms = new RoomRegistry();
   const { code } = rooms.create('host', 'H');
   rooms.join('guest', code, 'G');
-  rooms.select('host', 0);
-  rooms.select('guest', 1);
-  rooms.ready('host', true);
-  rooms.ready('guest', true);
-  assert.equal(rooms.relay('guest', 'input', { move: 'Q' }).to, 'host');
-  assert.equal(rooms.relay('host', 'state', { tick: 1 }).to, 'guest');
+  rooms.join('third', code, 'T');
+  for (const [id, fighter] of [['host', 0], ['guest', 4], ['third', 9]]) {
+    rooms.select(id, fighter);
+  }
+  assert.equal(rooms.ready('host', true).phase, 'lobby');
+  assert.equal(rooms.ready('guest', true).phase, 'lobby');
+  const loading = rooms.ready('third', true);
+  assert.equal(loading.phase, 'loading');
+  assert.equal(loading.started, false);
+  assert.match(loading.matchId, /^[a-f0-9]{16}$/);
+  assert.throws(() => rooms.join('fourth', code, '4'), e => e.code === 'IN_PROGRESS');
+  assert.throws(() => rooms.ready('host', false), e => e.code === 'IN_PROGRESS');
+  rooms.loaded('host');
+  rooms.loaded('guest');
+  assert.equal(rooms.loaded('third').phase, 'playing');
+  assert.equal(rooms.findMember('host').started, true);
+});
+
+test('host multicasts verified state; clients only send input to host', () => {
+  const rooms = new RoomRegistry();
+  const { code } = rooms.create('host', 'H');
+  rooms.join('guest', code, 'G');
+  rooms.join('third', code, 'T');
+  for (const id of ['host', 'guest', 'third']) rooms.select(id, 0);
+  for (const id of ['host', 'guest', 'third']) rooms.ready(id, true);
+  for (const id of ['host', 'guest', 'third']) rooms.loaded(id);
+  assert.deepEqual(rooms.relay('guest', 'input', { move: 'Q' }).to, ['host']);
+  assert.deepEqual(rooms.relay('host', 'state', { tick: 1 }).to, ['guest', 'third']);
   assert.throws(() => rooms.relay('guest', 'state', { tick: 1 }), e => e.code === 'NOT_HOST');
   assert.throws(() => rooms.relay('other', 'input', {}), e => e.code === 'NOT_IN_ROOM');
   assert.throws(() => rooms.relay('host', 'input', { data: 'X'.repeat(2100) }), e => e.code === 'TOO_LARGE');
 });
 
-test('disconnecting host assigns new host and resets match', () => {
+test('disconnecting the host resets a running room and assigns a new one', () => {
   const rooms = new RoomRegistry();
   const { code } = rooms.create('host', 'H');
   rooms.join('guest', code, 'G');
@@ -53,22 +95,12 @@ test('disconnecting host assigns new host and resets match', () => {
   rooms.select('guest', 2);
   rooms.ready('host', true);
   rooms.ready('guest', true);
+  rooms.loaded('host');
+  rooms.loaded('guest');
   const remaining = rooms.leave('host');
   assert.equal(remaining.hostId, 'guest');
-  assert.equal(remaining.started, false);
+  assert.equal(remaining.phase, 'lobby');
   assert.equal(remaining.players[0].ready, false);
   assert.equal(rooms.leave('guest'), null);
   assert.equal(rooms.size, 0);
-});
-
-test('changing a fighter clears both readiness flags', () => {
-  const rooms = new RoomRegistry();
-  const { code } = rooms.create('host', 'H');
-  rooms.join('guest', code, 'G');
-  rooms.select('host', 5);
-  rooms.select('guest', 6);
-  rooms.ready('host', true);
-  const snapshot = rooms.select('guest', 7);
-  assert.equal(snapshot.players.some(p => p.ready), false);
-  assert.ok(RoomError.prototype instanceof Error);
 });

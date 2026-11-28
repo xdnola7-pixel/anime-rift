@@ -160,5 +160,9 @@ installV69({ index, platform: choice });
 // V70 se incorpora al mismo paquete HTML del EXE y del APK, conservando V69.
 const { installV70 } = await import('./v70/install.mjs');
 installV70({ index, platform: choice });
+// V71: pantalla de salas online, conexión Firebase y preparación para el combate.
+// Si no hay servidor público, la interfaz explica que está pendiente de publicar.
+const { installV71 } = await import('./v71/install.mjs');
+installV71({ index, platform: choice });
 console.log('Portal V69 instalado para ' + choice.toUpperCase());
 

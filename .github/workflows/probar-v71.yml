@@ -1,0 +1,36 @@
+name: Probar Anime Rift V71 (multijugador)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v71-multijugador]
+    paths:
+      - 'multiplayer/**'
+      - 'scripts/v71/**'
+      - 'scripts/prepare.mjs'
+      - 'windows/auth/firebase-pc.mjs'
+      - 'android-app/auth/native-google.mjs'
+      - '.github/workflows/probar-v71.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    name: Salas online y acceso Firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: multiplayer/package-lock.json
+      - name: Dependencias del servidor
+        working-directory: multiplayer
+        run: npm ci --no-audit --no-fund
+      - name: Protocolo de salas y pruebas con WebSocket real
+        working-directory: multiplayer
+        run: npm test
+      - name: Instalación del lobby en Windows y Android
+        run: node --test scripts/v71/v71.test.mjs
