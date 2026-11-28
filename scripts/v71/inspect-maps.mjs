@@ -59,3 +59,8 @@ for(const [start,end] of [[9152,9235],[9665,9780],[9800,9860],[10048,10120],[101
  console.log(`\n--- LINES ${start}-${end} ---`);
  for(let i=start-1;i<end;i++) if(lines[i]?.length<2000)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
 }
+console.log('\n=== HIT, STORY AND VISUALS DETAIL ===');
+for(const [start,end] of [[9468,9605],[9779,9804],[9975,10052],[10455,10595],[14676,14812],[14945,15028],[15448,15506]]){
+ console.log(`\n--- LINES ${start}-${end} ---`);
+ for(let i=start-1;i<end;i++)if(lines[i]?.length<2500)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
+}
