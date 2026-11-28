@@ -149,4 +149,6 @@
   };
 
   window.AnimeRiftV71Rewards=Object.freeze({version:71,titles:newTitles.length,auras:newAuras.length,secrets:3});
+  const ribbon=document.querySelector('.v70-edition-ribbon');
+  if(ribbon)ribbon.textContent='✦ V71 · COMBATE EXPANDIDO';
 })();

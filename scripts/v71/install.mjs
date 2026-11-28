@@ -48,6 +48,13 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
   }
   const widened = html.replace(widthDeclaration, 'const WORLD_WIDTH = 4800;');
   if (!widened.includes('</head>')) throw new Error('El documento no contiene </head>.');
+  const accessFile=path.join(path.dirname(index),'v69','access.js');
+  if(existsSync(accessFile)){
+    const current=readFileSync(accessFile,'utf8');
+    const updated=current.replace('ANIME RIFT <b>/</b> V70.2','ANIME RIFT <b>/</b> V71')
+      .replace('V70.2 · VERSIÓN DE PRUEBA','V71 · VERSIÓN DE PRUEBA');
+    if(updated!==current)writeFileSync(accessFile,updated,'utf8');
+  }
   writeFileSync(index, widened.replace('</head>', tags + '</head>'), 'utf8');
   return true;
 }

@@ -6,7 +6,9 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('./rewards.js',import.meta.url),'utf8');
 function makeEngine(){
   const listeners=new Map();
-  const ctx=vm.createContext({window:{},document:{addEventListener:(event,cb)=>listeners.set(event,cb)},Math});
+  const ctx=vm.createContext({window:{},document:{
+    addEventListener:(event,cb)=>listeners.set(event,cb),querySelector:()=>null,
+  },Math});
   vm.runInContext(`
     const prof={wins:0,matches:0,totalRifts:0,totalParries:0,bestCombo:0,v71RescueDashes:0};
     const roster=Array.from({length:14},(_,id)=>({id}));
