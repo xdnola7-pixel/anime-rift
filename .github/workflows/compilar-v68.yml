@@ -32,9 +32,11 @@ jobs:
       - name: Preparar juego de escritorio
         run: node scripts/prepare.mjs pc
       - name: Instalar empaquetador de Windows
-        run: npm install --prefix windows --no-audit --no-fund
+        working-directory: windows
+        run: npm install --no-audit --no-fund
       - name: Construir EXE
-        run: npm --prefix windows run dist
+        working-directory: windows
+        run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
           name: Anime-Rift-V68-Windows-EXE
