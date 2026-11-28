@@ -24,3 +24,13 @@ for (const lineNo of selected) {
     if (lines[j].length<6000) console.log(String(j+1).padStart(6,' ')+': '+lines[j].slice(0,500));
   }
 }
+console.log('\n=== WORLD WIDTH / CAMERA / TRAIN REFERENCES ===');
+let printed=0;
+for(let i=0;i<lines.length && printed<120;i++) {
+  const line=lines[i];
+  if(line.length>6000)continue;
+  if(/WORLD_WIDTH|WORLD_HEIGHT|v28TrainIndex|function (?:dash|jump|update|drawArena|drawPlatforms)\s*\(/.test(line)){
+    console.log(String(i+1).padStart(6,' ')+': '+line.slice(0,350));
+    printed++;
+  }
+}
