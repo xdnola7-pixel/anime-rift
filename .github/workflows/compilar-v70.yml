@@ -1,7 +1,13 @@
-name: Compilar Anime Rift V70 (avance)
+name: Compilar Anime Rift V70.1 (Windows y prueba Android opcional)
 
 on:
   workflow_dispatch:
+    inputs:
+      compilar_android:
+        description: 'Compilar Android solo cuando esté recuperada la firma SHA-1 de V69'
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [v70-combate-progresion]
     paths:
@@ -28,7 +34,7 @@ jobs:
 
   windows:
     needs: test
-    name: Windows EXE portable V70
+    name: Windows EXE portable V70.1
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,12 +69,13 @@ jobs:
         run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V70-Windows-EXE
-          path: windows/dist/Anime_Rift_V70_Windows.exe
+          name: Anime-Rift-V70-1-Windows-EXE
+          path: windows/dist/Anime_Rift_V70_1_Windows.exe
           if-no-files-found: error
           retention-days: 14
 
   android:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.compilar_android == true }}
     needs: test
     name: Android APK de prueba V70
     runs-on: ubuntu-latest
@@ -140,3 +147,4 @@ jobs:
           path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V70_Android.apk
           if-no-files-found: error
           retention-days: 14
+

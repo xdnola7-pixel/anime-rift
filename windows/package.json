@@ -1,6 +1,6 @@
 {
   "name": "anime-rift-v70-windows",
-  "version": "70.0.0",
+  "version": "70.1.0",
   "private": true,
   "description": "Anime Rift V70 - aplicación local para Windows",
   "main": "main.cjs",
@@ -25,6 +25,7 @@
       "main.cjs",
       "google-desktop-client.json",
       "google-oauth.cjs",
+      "google-oauth-local.cjs",
       "preload.cjs",
       "branding/kaien.ico",
       "game/**/*"
@@ -34,11 +35,12 @@
       "icon": "branding/kaien.ico"
     },
     "portable": {
-      "artifactName": "Anime_Rift_V70_Windows.exe"
+      "artifactName": "Anime_Rift_V70_1_Windows.exe"
     }
   },
   "dependencies": {
     "firebase": "^12.0.0"
   }
 }
+
 

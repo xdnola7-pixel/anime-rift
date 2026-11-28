@@ -9,13 +9,15 @@ const CLIENT_ID = /^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
 
 function freshNonce() { return randomBytes(32).toString('base64url'); }
 
-async function redeemCode({ code, clientId, redirectUri, codeVerifier, nonce, fetchImpl = fetch }) {
+async function redeemCode({ code, clientId, clientSecret, redirectUri, codeVerifier, nonce, fetchImpl = fetch }) {
   const form = new URLSearchParams({
     client_id: clientId, code, code_verifier: codeVerifier,
     redirect_uri: redirectUri, grant_type: 'authorization_code',
   });
-  // Desktop is a public OAuth client. PKCE protects the exchange without
-  // bundling a reusable OAuth credential in the distributable EXE.
+  // An installed-app OAuth credential may be selected by the player locally.
+  // If present, it is included only in Google's token request, never the
+  // browser URL, bundled executable or an application log.
+  if (typeof clientSecret === 'string' && clientSecret) form.set('client_secret', clientSecret);
   const response = await fetchImpl(GOOGLE_TOKEN, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -45,7 +47,7 @@ async function redeemCode({ code, clientId, redirectUri, codeVerifier, nonce, fe
   return { idToken: result.id_token };
 }
 
-async function googleDesktopLogin({ clientId, openExternal, exchange = redeemCode, timeoutMs = 180000 }) {
+async function googleDesktopLogin({ clientId, clientSecret, openExternal, exchange = redeemCode, timeoutMs = 180000 }) {
   if (!CLIENT_ID.test(String(clientId || ''))) {
     throw new Error('Falta configurar el ID público del cliente OAuth Desktop de Google para Windows.');
   }
@@ -97,7 +99,7 @@ async function googleDesktopLogin({ clientId, openExternal, exchange = redeemCod
   try {
     await openExternal(url.toString());
     const code = await Promise.race([callback, expired]);
-    return await exchange({ code, clientId, redirectUri, codeVerifier, nonce });
+    return await exchange({ code, clientId, clientSecret, redirectUri, codeVerifier, nonce });
   } finally {
     clearTimeout(timer);
     // A callback rejection and an openExternal rejection must not leak a pending promise.
@@ -107,4 +109,5 @@ async function googleDesktopLogin({ clientId, openExternal, exchange = redeemCod
 }
 
 module.exports = { googleDesktopLogin, redeemCode };
+
 

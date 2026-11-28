@@ -29,6 +29,18 @@ export function installV70({index, platform}) {
   html = html.replace(labels, "['FÁCIL','NORMAL','DIFÍCIL','EXPERTO']");
   html = html.replace('Cada oponente experto tiene 350.', 'Los oponentes expertos han aumentado su resistencia.');
 
+  // La pantalla de acceso pertenece técnicamente a V69, pero es la misma
+  // interfaz para ambas plataformas. Actualizar únicamente las etiquetas
+  // visibles, sin cambiar su autenticación ni las claves de guardado.
+  const accessJs = path.join(path.dirname(index), 'v69', 'access.js');
+  if (existsSync(accessJs)) {
+    const original = readFileSync(accessJs, 'utf8');
+    const branded = original
+      .replace('ANIME RIFT <b>/</b> V69', 'ANIME RIFT <b>/</b> V70.1')
+      .replace('V69 ALPHA BUILD', 'V70.1 · VERSIÓN DE PRUEBA');
+    if (branded !== original) writeFileSync(accessJs, branded, 'utf8');
+  }
+
   const links = `${V70_MARKER}\n<link rel="stylesheet" href="v70/v70.css">\n`+
     '<script src="v70/combat.js" defer></script>\n'+
     '<script src="v70/progression.js" defer></script>\n';
@@ -36,3 +48,4 @@ export function installV70({index, platform}) {
   writeFileSync(index, html, 'utf8');
   return true;
 }
+

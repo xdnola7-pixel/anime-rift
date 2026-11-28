@@ -4,6 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { googleDesktopLogin, redeemCode } = require('./google-oauth.cjs');
+const {parseDesktopOAuthJson, getStoredDesktopSecret, storeDesktopSecret} = require('./google-oauth-local.cjs');
+const {mkdtempSync, rmSync} = require('node:fs');
+const {tmpdir} = require('node:os');
+const path = require('node:path');
 
 const clientId = '1234567890-testdesktop.apps.googleusercontent.com';
 
@@ -127,4 +131,41 @@ test('Public desktop PKCE never bundles or sends a client secret', async () => {
     },
   }), /invalid_grant/);
 });
+
+test('A desktop JSON selected by the player matches the public client ID', () => {
+  const json = JSON.stringify({installed:{client_id:clientId,client_secret:'LOCAL_TEST_VALUE',
+    auth_uri:'https://accounts.google.com/o/oauth2/auth'}});
+  assert.equal(parseDesktopOAuthJson(json,clientId).clientSecret,'LOCAL_TEST_VALUE');
+  assert.throws(()=>parseDesktopOAuthJson('{broken',clientId),/JSON válido/);
+  assert.throws(()=>parseDesktopOAuthJson(JSON.stringify({web:{client_id:clientId}}),clientId),/Aplicación de escritorio/);
+  assert.throws(()=>parseDesktopOAuthJson(JSON.stringify({installed:{client_id:'other',client_secret:'x'}}),clientId),/otro cliente/);
+  assert.throws(()=>parseDesktopOAuthJson(JSON.stringify({installed:{client_id:clientId}}),clientId),/credencial necesaria/);
+});
+
+test('A locally selected desktop secret is encrypted at rest, never in a build', () => {
+  const folder=mkdtempSync(path.join(tmpdir(),'anime-rift-google-local-'));
+  const safeStorage={isEncryptionAvailable:()=>true,
+    encryptString:value=>Buffer.from('encrypted:'+Buffer.from(value).toString('base64')),
+    decryptString:buffer=>Buffer.from(buffer.toString().slice('encrypted:'.length),'base64').toString('utf8')};
+  try {
+    assert.equal(getStoredDesktopSecret({userDataPath:folder,safeStorage}),null);
+    assert.equal(storeDesktopSecret({userDataPath:folder,safeStorage,clientSecret:'TEST_ONLY_LOCAL'}),true);
+    assert.equal(getStoredDesktopSecret({userDataPath:folder,safeStorage}),'TEST_ONLY_LOCAL');
+    assert.equal(getStoredDesktopSecret({userDataPath:folder,safeStorage:{isEncryptionAvailable:()=>false}}),null);
+    assert.equal(storeDesktopSecret({userDataPath:folder,safeStorage:{isEncryptionAvailable:()=>false},clientSecret:'TEST'}),false);
+  } finally { rmSync(folder,{recursive:true,force:true}); }
+});
+
+test("An imported desktop credential is used only in Google's token POST", async () => {
+  const secret='PRIVATE_LOCAL_TEST';
+  await redeemCode({code:'good-code',clientId,clientSecret:secret,nonce:'test-nonce',
+    redirectUri:'http://127.0.0.1:14322/oauth/callback',codeVerifier:'pkce-verifier',
+    fetchImpl:async(url,options)=>{
+      assert.equal(url,'https://oauth2.googleapis.com/token');
+      assert.equal(options.body.get('client_secret'),secret);
+      assert.equal(options.body.get('code_verifier'),'pkce-verifier');
+      return {ok:false,status:400,json:async()=>({error:'invalid_grant'})};
+    }}).then(()=>assert.fail('Se esperaba un rechazo del código de prueba'),error=>assert.match(error.message,/invalid_grant/));
+});
+
 
