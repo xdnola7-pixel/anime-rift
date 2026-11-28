@@ -1,12 +1,13 @@
 /* Anime Rift V71 · lobby online, Firebase ID token y 5 jugadores.
- * La simulación del combate se integrará al motor V68 en una fase posterior.
- * Este módulo no reemplaza VS CPU, VS local ni el Modo Historia.
+ * El combate usa el motor compartido mediante online.js, sin alterar los
+ * modos de juego locales o la autenticación existente.
  */
 (() => {
   'use strict';
   if (window.AnimeRiftV71) return;
   const config = window.AnimeRiftMultiplayerConfig || {};
   const maps = { neo_tokio: 'NEO TOKIO', templo_sakura: 'TEMPLO SAKURA', el_vacio: 'EL VACÍO' };
+  const mapIndex = {neo_tokio:0,templo_sakura:1,el_vacio:2};
   const phrases = [
     'No naciste para mirar la grieta desde lejos.',
     'El rival que esperas también está preparando su mejor técnica.',
@@ -85,10 +86,12 @@
           room = msg;
           if (room.phase !== 'loading') stopQuotes();
           renderLobby();
+          window.dispatchEvent(new CustomEvent('animerift:multiplayer-room', {detail: msg}));
         } else if (msg.type === 'left') {
           room = null;
           stopQuotes();
           renderLobby();
+          window.dispatchEvent(new CustomEvent('animerift:multiplayer-left'));
         } else if (msg.type === 'error') {
           note(String(msg.message || 'Error de sala.').slice(0, 180), true);
         } else if (msg.type === 'match_loading') {
@@ -110,6 +113,7 @@
         stopQuotes();
         note('Servidor desconectado. Reconecta para buscar salas.', true);
         renderLobby();
+        window.dispatchEvent(new CustomEvent('animerift:multiplayer-left'));
       });
       socket.addEventListener('error', () => {
         note('No pudimos conectar con el servidor online. Verifica la conexión.', true);
@@ -196,7 +200,7 @@
     if (state) state.textContent = room.phase === 'lobby' ? 'PREPARANDO COMBATE' :
       room.phase === 'loading' ? 'ABRIENDO EL MAPA' : 'SALA SINCRONIZADA';
     $('[data-rift-room-note]').textContent = room.phase === 'playing' ?
-      'Conexión de combate preparada. La integración con el motor de pelea llegará en la siguiente entrega.' :
+      'Combate todos contra todos en curso. Si sales, termina tu participación.' :
       'Al menos 2 jugadores. Todos deben elegir luchador y pulsar Listo.';
     renderPublicRooms();
   }
@@ -213,10 +217,29 @@
       if (quote) quote.textContent = phrases[index];
     }, 4700);
     renderLobby();
-    // Room loading waits for each client to confirm it mounted the arena UI.
-    setTimeout(() => {
-      if (room?.phase === 'loading' && loadingMatch === matchId) send('loaded');
-    }, 1600);
+    // Decode only selected fighters and the stage painting before declaring
+    // readiness. A bounded timeout protects slower Android WebViews.
+    const decode=async image=>{
+      if(!image||image.complete&&image.naturalWidth)return;
+      if(typeof image.decode==='function')await image.decode().catch(()=>{});
+    };
+    const load=async()=>{
+      const selected=room?.players.map(x=>x.fighter).filter(Number.isInteger)||[];
+      const jobs=[];
+      for(const fighterId of selected){
+        if(typeof v32EnsureAtlas==='function'){
+          try{const ret=v32EnsureAtlas(fighterId);if(ret?.then)jobs.push(ret.catch(()=>{}));}catch(_){}
+        }
+        const image=typeof frames!=='undefined'?frames[fighterId]?.idle?.[0]?.[0]:null;
+        if(image)jobs.push(decode(image));
+      }
+      const mapArt=typeof v28StageArt!=='undefined'?v28StageArt[mapIndex[room?.mapId]]:null;
+      if(mapArt)jobs.push(decode(mapArt));
+      await Promise.allSettled(jobs);
+    };
+    Promise.race([load(),new Promise(resolve=>setTimeout(resolve,12000))]).catch(()=>{})
+      .then(()=>new Promise(resolve=>setTimeout(resolve,1200)))
+      .then(()=>{if(room?.phase==='loading'&&loadingMatch===matchId)send('loaded');});
   }
 
   function open() {
@@ -322,6 +345,8 @@
   window.AnimeRiftV71 = Object.freeze({
     open, close,
     getRoom: () => room,
+    getPlayerId: () => playerId,
+    leave: () => send('leave'),
     sendInput: payload => send('relay', { kind: 'input', payload }),
     sendState: payload => send('relay', { kind: 'state', payload }),
   });

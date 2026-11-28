@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+
+const source=readFileSync(new URL('./online.js',import.meta.url),'utf8');
+
+function setup({host=true,count=5}={}) {
+  const handlers=new Map(),sent=[],graphics=[];
+  let nextFrame=()=>{};
+  const canvas=new Proxy({}, {get(obj,key){return obj[key]||(()=>{});}});
+  const element=()=>({hidden:false,addEventListener(){},remove(){},
+    querySelector:()=>({addEventListener(){},textContent:''})});
+  const room={phase:'playing',matchId:'test-match',hostId:'player-0',mapId:'neo_tokio',
+    players:Array.from({length:count},(_,i)=>({id:'player-'+i,name:'Jugador '+i,fighter:i}))};
+  const self=host?'player-0':'player-1';
+  const window={
+    addEventListener:(name,fn)=>handlers.set(name,fn),
+    AnimeRiftV71:{
+      getRoom:()=>room,getPlayerId:()=>self,
+      sendInput:p=>sent.push({type:'input',payload:p}),
+      sendState:p=>sent.push({type:'state',payload:p}),
+      close(){},leave:()=>sent.push({type:'leave'}),open(){},
+    },
+  };
+  const ctx=vm.createContext({
+    window,document:{addEventListener(){},createElement:element,getElementById:element,
+      body:{appendChild(){}}},performance:{now:()=>1000},Math,c:canvas,
+    requestAnimationFrame:fn=>{nextFrame=fn;return 1;},cancelAnimationFrame(){},
+    console,
+  });
+  vm.runInContext(`
+    const keys={},pulse=new Set();let stickX=0,stickY=0;
+    let stage=0,choice=0,rivalChoice=1,gameMode='cpu',raf=0;
+    let camX=640,camY=390,camZoom=1;
+    let WORLD_WIDTH=4800,WORLD_HEIGHT=930,MAX_HP=360;
+    const cfg={quality:'high'};
+    const prof={v71RescueDashes:0,v71TripleRescues:0};
+    function saveProf(){}
+    const roster=Array.from({length:118},(_,id)=>({id,col:'#aa66ff',name:'Actor '+id,
+      speed:290,jumpV:-540,weight:1}));
+    const stages=[{plats:[[80,570,4640]],trim:'#aa66ff'}];
+    const v28BasePlats=[stages[0].plats.map(x=>x.slice())];
+    const v28PlatformDelta=[[{dx:0,dy:0}]];const v28Motions=[{}];
+    let shots=[],particles=[],rings=[],popups=[],pillars=[];
+    let p=null,e=null;
+    function makeFighter(id,x){return {id,x,y:570,hp:360,pct:0,vx:0,vy:0,
+      face:1,grounded:true,anim:0,kind:0,stun:0,dash:0,dashCd:0,
+      energy:100,launch:0,move:0,guard:false,guardHp:100,guardLock:0,
+      speed:0,cd:[0,0,0],r:roster[id]};}
+    function startCombat(){p=makeFighter(choice,420);e=makeFighter(rivalChoice,860);}
+    function exitToMenu(){graphics.push('exit');}
+    function tryDropPlatform(){}
+    function jump(){return true;}
+    function dash(){return true;}
+    function attack(){return true;}
+    function stepFighter(f,dt){f.x+=f.vx*dt;}
+    function hit(){}
+    function updateButtons(){}
+    function drawGroundShadow(){}
+    function drawSprite(){graphics.push('sprite');}
+    function drawElementFX(){}
+    function playSfx(){}
+    function addRing(){}
+    function burst(){}
+    let drawHUD=()=>{};
+    function draw(now){drawHUD(now);}
+  `,vm.createContext(Object.assign(ctx,{graphics})));
+  vm.runInContext(source,ctx);
+  const fire=(name,detail)=>handlers.get(name)?.({detail});
+  const tick=now=>nextFrame(now);
+  return {ctx,room,self,sent,graphics,fire,tick};
+}
+
+test('a five-player Firebase room enters actual free-for-all simulation',()=>{
+  const env=setup();
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  const started=vm.runInContext('window.AnimeRiftV71Online',env.ctx);
+  assert.equal(started.active,true);
+  assert.equal(started.players,5);
+  env.tick(1100);
+  const states=env.sent.filter(x=>x.type==='state');
+  assert.ok(states.length>=1);
+  assert.equal(states[0].payload.f.length,5);
+  assert.equal(states[0].payload.f[0].length,19);
+  assert.ok(JSON.stringify(states[0].payload).length<2048);
+  assert.ok(env.graphics.filter(x=>x==='sprite').length>=3);
+});
+
+test('a peer sends only bounded control input and receives host snapshots',()=>{
+  const env=setup({host:false,count:3});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  env.tick(1100);
+  assert.equal(env.sent.filter(x=>x.type==='input').length,1);
+  assert.equal(env.sent.filter(x=>x.type==='state').length,0);
+  const codec=vm.runInContext('window.AnimeRiftV71Online',env.ctx);
+  const packed=codec.pack({x:2300,y:420,vx:30,vy:0,hp:190,pct:90,face:-1,
+    grounded:false,anim:.3,kind:2,stun:.4,dash:0,guard:false,energy:88,
+    launch:.2,move:.7,v71Recoveries:2,v71RecoveryUsed:2,v71TripleUsed:0});
+  env.fire('animerift:multiplayer-relay',{from:'player-0',kind:'state',
+    payload:{m:'test-match',s:0,f:[packed,packed,packed],w:null}});
+  const coord=vm.runInContext('p.v71NetX',env.ctx);
+  assert.equal(coord,2300);
+  assert.equal(codec.pack(codec.unpack?{x:0,y:0,hp:0,face:1}:{}).length,19);
+});
+
+test('server room reset tears down online battle cleanly',()=>{
+  const env=setup({count:2});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  assert.equal(vm.runInContext('window.AnimeRiftV71Online.active',env.ctx),true);
+  env.fire('animerift:multiplayer-room',{phase:'lobby'});
+  assert.equal(vm.runInContext('window.AnimeRiftV71Online.active',env.ctx),false);
+  assert.ok(env.graphics.includes('exit'));
+});
+
+test('incoming network positions are finite and bad packets are rejected',()=>{
+  const env=setup({count:2});
+  const codec=vm.runInContext('window.AnimeRiftV71Online',env.ctx);
+  const fighter={x:10,y:20,vx:0,vy:0};
+  assert.equal(codec.unpack(fighter,[Infinity],1),false);
+  assert.equal(fighter.x,10);
+  const values=Array.from({length:19},()=>0);
+  values[0]=9999999;values[1]=-9999999;
+  assert.equal(codec.unpack(fighter,values,1),true);
+  assert.equal(fighter.x,5000);
+  assert.equal(fighter.y,-400);
+});

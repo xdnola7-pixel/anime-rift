@@ -74,3 +74,8 @@ for(const [start,end] of [[9240,9280],[9610,9658],[10120,10165],[10590,10685],[1
  console.log(`\n--- LINES ${start}-${end} ---`);
  for(let i=start-1;i<end;i++)if(lines[i]?.length<2400)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
 }
+console.log('\n=== ONLINE HOST COMBAT PHYSICS CROSSCHECK ===');
+for(const [start,end] of [[9201,9247],[9660,9715],[9770,9820],[9870,9932],[9933,10048]]){
+ console.log(`\n--- LINES ${start}-${end} ---`);
+ for(let i=start-1;i<end;i++)if(lines[i]?.length<1700)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
+}

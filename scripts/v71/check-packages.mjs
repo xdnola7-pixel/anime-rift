@@ -9,7 +9,7 @@ for (const file of files) {
   if (parts.length !== 1 || parts[0] !== 'const WORLD_WIDTH = 4800;') {
     throw new Error(`${file}: world width was not updated exactly once.`);
   }
-  for (const name of ['v69/', 'v70/', 'v71/client.js', 'v71/maps.js', 'v71/impact.js', 'v71/rewards.js']) {
+  for (const name of ['v69/', 'v70/', 'v71/client.js', 'v71/maps.js', 'v71/impact.js', 'v71/rewards.js', 'v71/online.js']) {
     if (!html.includes(name)) throw new Error(`${file}: missing ${name}`);
   }
   if (!html.includes('function findLandingPlatform') ||
@@ -27,5 +27,9 @@ for (const file of files) {
   if (!existsSync(path.join(path.dirname(file),'v71','rewards.js'))) {
     throw new Error(`${file}: V71 unlockable rewards are missing.`);
   }
-  console.log(`OK ${file}: 4800m, collision engine, aerial recoveries and Rift Break effects.`);
+  const onlineFile=path.join(path.dirname(file),'v71','online.js');
+  if (!existsSync(onlineFile) || !readFileSync(onlineFile,'utf8').includes('AnimeRiftV71Online')) {
+    throw new Error(`${file}: online free-for-all fighter engine is missing.`);
+  }
+  console.log(`OK ${file}: 4800m, collision engine, aerial recoveries, Rift Break and 2–5 player engine.`);
 }

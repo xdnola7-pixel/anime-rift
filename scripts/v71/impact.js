@@ -27,7 +27,11 @@
       (f.x < 100 ? 1 : f.x > WORLD_WIDTH - 100 ? -1 : 0);
     const dir = Math.sign(direction || toCenter || f.face || 1);
     f.v71Recoveries -= 1;
-    const playerControlled = f === p || f === v41Fight?.hero;
+    f.v71RecoveryUsed=(f.v71RecoveryUsed||0)+1;
+    if(f.v71Recoveries===0)f.v71TripleUsed=(f.v71TripleUsed||0)+1;
+    const playerControlled = gameMode==='online'
+      ? f === window.AnimeRiftV71Online?.getLocalFighter?.()
+      : f === p || f === v41Fight?.hero;
     if (playerControlled && typeof prof === 'object' && prof) {
       prof.v71RescueDashes = Math.min(1000000,(Number(prof.v71RescueDashes)||0)+1);
       if (f.v71Recoveries === 0) {
@@ -126,7 +130,7 @@
   const oldDraw = draw;
   draw = function v71DrawRiftBlasts(now) {
     const result = oldDraw(now);
-    if (!burstFx.length && !(curScreen === 'game' && canRecover(p))) return result;
+    if (!burstFx.length && !(curScreen === 'game' && gameMode!=='online' && canRecover(p))) return result;
     c.save();
     c.setTransform(1,0,0,1,0,0);
     const count = cfg.quality==='low'?12:26;
@@ -155,7 +159,7 @@
       c.beginPath();c.arc(0,0,14+outer*.72,0,Math.PI*2);c.stroke();
       c.restore();
     }
-    if (canRecover(p) && curScreen === 'game') {
+    if (canRecover(p) && curScreen === 'game' && gameMode!=='online') {
       c.save();c.globalAlpha=.92;
       c.fillStyle='#151125e8';c.fillRect(470,643,340,40);
       c.strokeStyle='#c18aff';c.lineWidth=2;c.strokeRect(470,643,340,40);
