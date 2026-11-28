@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -20,6 +20,9 @@ export function installV69({ index, platform }) {
   for (const file of ['access.css', 'access.js', 'config.js']) {
     copyFileSync(path.join(folder, 'assets', file), path.join(assetFolder, file));
   }
+  // The approved Kaien manga/pixel-art icon is used as actual character art.
+  const kaien = path.resolve(folder, '..', '..', 'branding', 'kaien-icon.png');
+  if (existsSync(kaien)) copyFileSync(kaien, path.join(assetFolder, 'kaien.png'));
 
   const tags = `${MARKER}\n<link rel="stylesheet" href="v69/access.css">\n<script src="v69/config.js" defer></script>\n<script src="v69/access.js" defer></script>\n`;
   writeFileSync(index, html.replace('</head>', tags + '</head>'), 'utf8');

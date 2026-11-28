@@ -4,7 +4,7 @@ import { RoomRegistry, RoomError, FIGHTER_COUNT } from '../rooms.mjs';
 
 test('creates unique-looking six-character room codes', () => {
   const rooms = new RoomRegistry();
-  const codes = new Set(Array.from({ length: 200 }, (_, i) => rooms.create(`player-${i}`, 'Rifter').code));
+  const codes = new Set(Array.from({ length: 200 }, (_, i) => rooms.create(`player-${i}`, 'Jugador').code));
   assert.equal(codes.size, 200);
   for (const code of codes) assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
 });

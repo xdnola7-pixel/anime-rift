@@ -4,7 +4,7 @@ Esta rama amplía el **kit V68** sin modificar los dos ZIP originales que ya fun
 
 ## Qué funciona en esta etapa
 
-- Una pantalla de acceso propia de Anime Rift, añadida a ambos juegos al compilar.
+- Una pantalla de acceso manga/pixel-art con Kaien, grieta dimensional, tipografía en blanco y negro y controles adaptables, añadida a ambos juegos al compilar.
 - **Invitado local:** apodo de hasta 20 caracteres, ID local persistente, acceso al juego sin conexión y sin registro. Las partidas de la V68 siguen usando su guardado local original.
 - Interfaz adaptable a teléfonos horizontales y ventanas de PC, con desplazamiento en pantallas pequeñas.
 - **Servidor prototipo** de salas de 2 jugadores: código privado de 6 caracteres, selección de índices de 118 luchadores, confirmar listo y transporte de `input`/`state` por WebSocket.
@@ -12,7 +12,7 @@ Esta rama amplía el **kit V68** sin modificar los dos ZIP originales que ya fun
 
 ## Qué aún NO funciona
 
-- Google OAuth **no está conectado**. El botón informa del estado pendiente; no inventa sesiones.
+- Google OAuth **no está conectado** hasta registrar un proyecto Firebase y conectar SDKs nativos en ambos sistemas. El botón informa del estado pendiente; no inventa sesiones.
 - No existe sincronización de progreso entre Android y Windows. Las identidades invitadas no son cuentas y su ID no sirve como prueba de autenticación.
 - Las salas todavía **no están conectadas al combate del juego**. La API WebSocket permite probar el protocolo, no una pelea en red completa.
 - No hay servidor desplegado, moderación, base de datos ni cuentas online. El servidor demo no es apto para exponerse públicamente sin autenticación, TLS, límites y controles adicionales.
@@ -46,7 +46,7 @@ Por defecto escucha solo en `127.0.0.1:8787`. Un cliente WebSocket puede enviar:
 
 ```json
 {"type":"create","name":"Kaien"}
-{"type":"join","code":"ABC234","name":"Rifter"}
+{"type":"join","code":"ABC234","name":"Jugador"}
 {"type":"select","fighter":5}
 {"type":"ready","value":true}
 {"type":"relay","kind":"input","payload":{"dash":true}}

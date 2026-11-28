@@ -16,8 +16,8 @@ function roomCode() {
 }
 
 function displayName(value) {
-  if (typeof value !== 'string') return 'Rifter';
-  return value.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Rifter';
+  if (typeof value !== 'string') return 'Jugador';
+  return value.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Jugador';
 }
 
 export class RoomRegistry {
