@@ -184,12 +184,15 @@
     if(f.crouch&&!f.dropHeld)tryDropPlatform(f);
     f.dropHeld=f.crouch;
     if(f.stun<=0&&!f.guard&&f.dash<=0){
-      const maxSpeed=f.r.speed*(f.slow>0?.72:1);
-      f.speed+=(move*maxSpeed-f.speed)*Math.min(1,dt*21);
+      const slow=f.slow>0?.72:1;
+      const maxSpeed=(f.anim>0?115:f.crouch&&f.grounded?120:f.r.speed)*slow;
+      f.speed+=(move*maxSpeed-f.speed)*Math.min(1,dt*(f.grounded?21:14));
       f.x+=f.speed*dt;
       if(Math.abs(move)>.14)f.face=Math.sign(move);
     }else f.speed=0;
-    if(edge&BIT.JUMP)jump(f);
+    if(edge&BIT.JUMP)f.jumpBuf=.16;
+    if(f.jumpBuf>0&&jump(f))f.jumpBuf=0;
+    if(f.crouch&&!f.grounded&&f.vy>0)f.vy+=720*dt;
     if(edge&BIT.DASH)dash(f);
     const target=nearestTarget(actor);
     if(!target)return;
@@ -341,6 +344,11 @@
 
   // The V68 renderer already paints players 0 and 1 using identical sprite
   // sheets. Add 3–5 in its real world coordinate transform before drawing HUD.
+  const originalDrawSprite=drawSprite;
+  drawSprite=function v71HideEliminatedSprite(ctx,f,x,y,scale,t){
+    if(match?.players.some(actor=>actor.unit===f&&!actor.alive))return;
+    return originalDrawSprite(ctx,f,x,y,scale,t);
+  };
   const originalDrawHUD=drawHUD;
   drawHUD=function v71DrawFreeForAllHUD(now) {
     if(!match)return originalDrawHUD(now);

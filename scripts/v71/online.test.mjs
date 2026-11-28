@@ -113,6 +113,27 @@ test('server room reset tears down online battle cleanly',()=>{
   assert.ok(env.graphics.includes('exit'));
 });
 
+test('one KO eliminates a fighter and the last survivor wins immediately',()=>{
+  const env=setup({count:2});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  vm.runInContext('e.hp=0',env.ctx);
+  env.tick(1100);
+  const final=env.sent.find(x=>x.type==='state'&&x.payload.w);
+  assert.ok(final,'the host must publish the final round state');
+  assert.equal(final.payload.w,'player-0');
+  assert.equal(final.payload.f[1][4],0);
+});
+
+test('non-host snapshots are rejected and cannot overwrite other fighters',()=>{
+  const env=setup({host:false,count:3});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  const codec=vm.runInContext('window.AnimeRiftV71Online',env.ctx);
+  const packed=codec.pack({x:4250,y:420,hp:12,pct:90,face:1,grounded:true,energy:40});
+  env.fire('animerift:multiplayer-relay',{from:'player-2',kind:'state',
+    payload:{m:'test-match',s:0,f:[packed,packed,packed]}});
+  assert.equal(vm.runInContext('p.x',env.ctx),720);
+});
+
 test('incoming network positions are finite and bad packets are rejected',()=>{
   const env=setup({count:2});
   const codec=vm.runInContext('window.AnimeRiftV71Online',env.ctx);
