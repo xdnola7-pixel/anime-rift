@@ -36,12 +36,9 @@ if (!existsSync(zipPath)) {
 mkdirSync(config.destination, { recursive: true });
 console.log(`Descomprimiendo ${config.zip}...`);
 if (process.platform === 'win32') {
-  // LiteralPath evita que caracteres especiales de nombres se interpreten como comodines.
-  const psQuote = (value) => `'${value.replaceAll("'", "''")}'`;
-  execFileSync('powershell.exe', [
-    '-NoProfile', '-NonInteractive', '-Command',
-    `Expand-Archive -LiteralPath ${psQuote(zipPath)} -DestinationPath ${psQuote(config.destination)} -Force`,
-  ], { stdio: 'inherit' });
+  // Windows incluye bsdtar, que extrae ZIP sin depender del modulo Expand-Archive.
+  // Expand-Archive falla en algunas imagenes de GitHub Actions con ZIP grandes.
+  execFileSync('tar.exe', ['-xf', zipPath, '-C', config.destination], { stdio: 'inherit' });
 } else {
   execFileSync('unzip', ['-q', '-o', zipPath, '-d', config.destination], { stdio: 'inherit' });
 }
