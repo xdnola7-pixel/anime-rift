@@ -1,0 +1,77 @@
+{
+  "scriptCount": 18,
+  "files": [
+    {
+      "filename": "script-00.js",
+      "bytes": 645072
+    },
+    {
+      "filename": "script-01.js",
+      "bytes": 10300
+    },
+    {
+      "filename": "script-02.js",
+      "bytes": 13728
+    },
+    {
+      "filename": "script-03.js",
+      "bytes": 11456
+    },
+    {
+      "filename": "script-04.js",
+      "bytes": 8310
+    },
+    {
+      "filename": "script-05.js",
+      "bytes": 1485
+    },
+    {
+      "filename": "script-06.js",
+      "bytes": 35650
+    },
+    {
+      "filename": "script-07.js",
+      "bytes": 31548
+    },
+    {
+      "filename": "script-08.js",
+      "bytes": 3095
+    },
+    {
+      "filename": "script-09.js",
+      "bytes": 12872
+    },
+    {
+      "filename": "script-10.js",
+      "bytes": 35025
+    },
+    {
+      "filename": "script-11.js",
+      "bytes": 2514
+    },
+    {
+      "filename": "script-12.js",
+      "bytes": 17469
+    },
+    {
+      "filename": "script-13.js",
+      "bytes": 17376
+    },
+    {
+      "filename": "script-14.js",
+      "bytes": 5366
+    },
+    {
+      "filename": "script-15.js",
+      "bytes": 19222
+    },
+    {
+      "filename": "script-16.js",
+      "bytes": 13085
+    },
+    {
+      "filename": "script-17.js",
+      "bytes": 12193
+    }
+  ]
+}
