@@ -10,14 +10,17 @@ test('V71 installs public lobby resources in PC and Android exactly once', () =>
     const tmp = mkdtempSync(path.join(os.tmpdir(), 'rift-v71-'));
     try {
       const index = path.join(tmp, 'index.html');
-      writeFileSync(index, '<html><head><!-- ANIME-RIFT-V70-COMBAT-PROGRESSION --></head><body></body></html>');
+      writeFileSync(index, '<html><head><!-- ANIME-RIFT-V70-COMBAT-PROGRESSION --></head><body><script>const WORLD_WIDTH = 3600;</script></body></html>');
       assert.equal(installV71({ index, platform, serverUrl: 'wss://rooms.example.com/ws' }), true);
       assert.equal(installV71({ index, platform, serverUrl: 'wss://rooms.example.com/ws' }), false);
       const html = readFileSync(index, 'utf8');
       assert.equal(html.split(V71_MARKER).length - 1, 1);
       assert.match(html, /v71\/client\.js/);
+      assert.match(html, /v71\/maps\.js/);
+      assert.match(html, /const WORLD_WIDTH = 4800;/);
+      assert.doesNotMatch(html, /const WORLD_WIDTH = 3600;/);
       assert.match(html, /v71\/v71\.css/);
-      for (const name of ['client.js', 'config.js', 'v71.css']) {
+      for (const name of ['client.js', 'config.js', 'v71.css', 'maps.js']) {
         assert.equal(existsSync(path.join(tmp, 'v71', name)), true);
       }
       const config = readFileSync(path.join(tmp, 'v71', 'config.js'), 'utf8');

@@ -26,7 +26,7 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
   }
   const target = path.join(path.dirname(index), 'v71');
   mkdirSync(target, { recursive: true });
-  for (const name of ['client.js', 'v71.css']) {
+  for (const name of ['client.js', 'v71.css', 'maps.js']) {
     copyFileSync(path.join(folder, name), path.join(target, name));
   }
   writeFileSync(path.join(target, 'config.js'),
@@ -35,7 +35,17 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
   const tags = V71_MARKER + '\n' +
     '<link rel="stylesheet" href="v71/v71.css">\n' +
     '<script src="v71/config.js" defer></script>\n' +
-    '<script src="v71/client.js" defer></script>\n';
-  writeFileSync(index, html.replace('</head>', tags + '</head>'), 'utf8');
+    '<script src="v71/client.js" defer></script>\n' +
+    '<script src="v71/maps.js" defer></script>\n';
+  // WORLD_WIDTH is an immutable const in the original classic-script engine.
+  // Update the source once during packaging; the new stage geometry is synced
+  // with the moving platform arrays by maps.js on both PC and Android.
+  const widthDeclaration = 'const WORLD_WIDTH = 3600;';
+  if (html.split(widthDeclaration).length !== 2) {
+    throw new Error('El motor no tiene la definición única de WORLD_WIDTH esperada.');
+  }
+  const widened = html.replace(widthDeclaration, 'const WORLD_WIDTH = 4800;');
+  if (!widened.includes('</head>')) throw new Error('El documento no contiene </head>.');
+  writeFileSync(index, widened.replace('</head>', tags + '</head>'), 'utf8');
   return true;
 }

@@ -18,7 +18,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    name: Salas online y acceso Firebase
+    name: Mapas, salas y paquetes PC/Android
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,5 +32,18 @@ jobs:
       - name: Protocolo de salas y pruebas con WebSocket real
         working-directory: multiplayer
         run: npm test
-      - name: Instalación del lobby en Windows y Android
-        run: node --test scripts/v71/v71.test.mjs
+      - name: Instalador y colisiones de mapas V71
+        run: node --test scripts/v71/*.test.mjs
+      - name: Descargar los motores reales de PC y Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sources
+          gh release download v68-fuentes --pattern 'Anime_Rift_V68_PC_Jukebox_PRUEBA.zip' --dir sources --clobber
+          gh release download v68-fuentes --pattern 'Anime_Rift_V68_CEL_Jukebox_PRUEBA.zip' --dir sources --clobber
+      - name: Preparar ambas versiones con mapas ampliados
+        run: |
+          node scripts/prepare.mjs pc
+          node scripts/prepare.mjs cel
+      - name: Verificar motor y archivos de las dos versiones
+        run: node scripts/v71/check-packages.mjs windows/game/index.html android-app/www/index.html
