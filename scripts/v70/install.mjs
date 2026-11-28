@@ -36,8 +36,8 @@ export function installV70({index, platform}) {
   if (existsSync(accessJs)) {
     const original = readFileSync(accessJs, 'utf8');
     const branded = original
-      .replace('ANIME RIFT <b>/</b> V69', 'ANIME RIFT <b>/</b> V70.1')
-      .replace('V69 ALPHA BUILD', 'V70.1 · VERSIÓN DE PRUEBA');
+      .replace('ANIME RIFT <b>/</b> V69', 'ANIME RIFT <b>/</b> V70.2')
+      .replace('V69 ALPHA BUILD', 'V70.2 · VERSIÓN DE PRUEBA');
     if (branded !== original) writeFileSync(accessJs, branded, 'utf8');
   }
 
@@ -48,4 +48,5 @@ export function installV70({index, platform}) {
   writeFileSync(index, html, 'utf8');
   return true;
 }
+
 

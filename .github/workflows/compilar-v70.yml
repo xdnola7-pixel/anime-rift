@@ -1,4 +1,4 @@
-name: Compilar Anime Rift V70.1 (Windows y prueba Android opcional)
+name: Compilar Anime Rift V70.2 (Google sin JSON y Android opcional)
 
 on:
   workflow_dispatch:
@@ -30,11 +30,11 @@ jobs:
         with:
           node-version: '22'
       - name: Verificar lógica de salas y acceso
-        run: node --test scripts/v69/install.test.mjs scripts/v69/setup-android-auth.test.mjs scripts/v69/native-google.test.mjs scripts/v69/accounts.test.mjs scripts/v69/windows-auth.test.mjs scripts/v69/account-layout.test.mjs windows/google-oauth.test.cjs scripts/v69/verify-apk-signature.test.mjs multiplayer/test/rooms.test.mjs scripts/v70/v70.test.mjs
+        run: node --test scripts/v69/install.test.mjs scripts/v69/setup-android-auth.test.mjs scripts/v69/native-google.test.mjs scripts/v69/accounts.test.mjs scripts/v69/windows-auth.test.mjs scripts/v69/account-layout.test.mjs windows/google-oauth.test.cjs windows/google-web-oauth.test.cjs scripts/v69/verify-apk-signature.test.mjs multiplayer/test/rooms.test.mjs scripts/v70/v70.test.mjs
 
   windows:
     needs: test
-    name: Windows EXE portable V70.1
+    name: Windows EXE portable V70.2
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,16 +61,16 @@ jobs:
       - name: Verificar OAuth público sin credenciales empaquetadas
         shell: pwsh
         run: |
-          $config = Get-Content 'windows/google-desktop-client.json' -Raw | ConvertFrom-Json
-          if ($config.clientId -notmatch '^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$') { throw 'ID público OAuth no válido' }
-          if ($null -ne $config.clientSecret) { throw 'Nunca distribuir client_secret en el EXE' }
+          $pkg = Get-Content 'windows/package.json' -Raw | ConvertFrom-Json
+          if ($pkg.build.files -contains 'google-desktop-client.json' -or $pkg.build.files -contains 'google-oauth-local.cjs') { throw 'El EXE no debe exigir ni distribuir credenciales OAuth de escritorio' }
+          if (-not (Test-Path 'windows/auth/google-browser.bundle.js')) { throw 'Falta el acceso web de Google' }
       - name: Compilar V70 Windows
         working-directory: windows
         run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V70-1-Windows-EXE
-          path: windows/dist/Anime_Rift_V70_1_Windows.exe
+          name: Anime-Rift-V70-2-Windows-EXE
+          path: windows/dist/Anime_Rift_V70_2_Windows.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -147,4 +147,5 @@ jobs:
           path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V70_Android.apk
           if-no-files-found: error
           retention-days: 14
+
 

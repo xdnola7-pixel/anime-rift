@@ -1,13 +1,13 @@
 {
   "name": "anime-rift-v70-windows",
-  "version": "70.1.0",
+  "version": "70.2.0",
   "private": true,
-  "description": "Anime Rift V70 - aplicación local para Windows",
+  "description": "Anime Rift V70.2 - aplicación local para Windows",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win portable --x64",
-    "build:auth": "node ../scripts/v69/build-windows-auth.mjs && esbuild auth/firebase-pc.mjs --bundle --platform=browser --format=iife --minify --outfile=game/v69/firebase-pc.js"
+    "build:auth": "node ../scripts/v69/build-windows-auth.mjs && esbuild auth/firebase-pc.mjs --bundle --platform=browser --format=iife --minify --outfile=game/v69/firebase-pc.js && esbuild auth/google-browser.mjs --bundle --platform=browser --format=iife --minify --outfile=auth/google-browser.bundle.js"
   },
   "devDependencies": {
     "electron": "^38.0.0",
@@ -23,9 +23,8 @@
     },
     "files": [
       "main.cjs",
-      "google-desktop-client.json",
-      "google-oauth.cjs",
-      "google-oauth-local.cjs",
+      "google-web-oauth.cjs",
+      "auth/google-browser.bundle.js",
       "preload.cjs",
       "branding/kaien.ico",
       "game/**/*"
@@ -35,12 +34,13 @@
       "icon": "branding/kaien.ico"
     },
     "portable": {
-      "artifactName": "Anime_Rift_V70_1_Windows.exe"
+      "artifactName": "Anime_Rift_V70_2_Windows.exe"
     }
   },
   "dependencies": {
     "firebase": "^12.0.0"
   }
 }
+
 
 
