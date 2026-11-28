@@ -35,7 +35,7 @@ for(let i=0;i<lines.length && printed<120;i++) {
   }
 }
 console.log('\n=== TARGETED MAP RUNTIME SNIPPETS ===');
-for(const [start,end] of [[7350,7380],[9750,9775],[10758,10802],[11088,11140],[16035,16080],[16904,16934],[17092,17126],[12565,12585]]){
+for(const [start,end] of [[7350,7380],[9750,9775],[10758,10802],[11088,11140],[16035,16080],[16445,16478],[16535,16592],[16904,16934],[17092,17126],[12565,12585]]){
   console.log(`\n--- LINES ${start}-${end} ---`);
   for(let i=start-1;i<end;i++) if(lines[i]?.length<6000)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
 }
