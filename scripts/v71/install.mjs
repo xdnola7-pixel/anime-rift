@@ -26,7 +26,7 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
   }
   const target = path.join(path.dirname(index), 'v71');
   mkdirSync(target, { recursive: true });
-  for (const name of ['client.js', 'v71.css', 'maps.js']) {
+  for (const name of ['client.js', 'v71.css', 'maps.js', 'impact.js']) {
     copyFileSync(path.join(folder, name), path.join(target, name));
   }
   writeFileSync(path.join(target, 'config.js'),
@@ -36,7 +36,8 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
     '<link rel="stylesheet" href="v71/v71.css">\n' +
     '<script src="v71/config.js" defer></script>\n' +
     '<script src="v71/client.js" defer></script>\n' +
-    '<script src="v71/maps.js" defer></script>\n';
+    '<script src="v71/maps.js" defer></script>\n' +
+    '<script src="v71/impact.js" defer></script>\n';
   // WORLD_WIDTH is an immutable const in the original classic-script engine.
   // Update the source once during packaging; the new stage geometry is synced
   // with the moving platform arrays by maps.js on both PC and Android.
