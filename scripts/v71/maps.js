@@ -7,6 +7,7 @@
   const EXTENDED_WIDTH = 4800;
   const upgraded = new WeakSet();
   const collapseByStage = new Map();
+  const addedByStage = new Map();
 
   // The first four open worlds receive individually designed routes. The
   // original numbered ledges are untouched, preserving existing stage events.
@@ -42,6 +43,8 @@
     stageData.plats.push(ledge.slice());
     v28BasePlats[index].push(ledge.slice());
     v28PlatformDelta[index].push({ dx: 0, dy: 0 });
+    if (!addedByStage.has(index)) addedByStage.set(index, []);
+    addedByStage.get(index).push(start);
     if (motion) v28Motions[index][start] = motion.slice();
     if (collapses) {
       if (!collapseByStage.has(index)) collapseByStage.set(index, new Map());
@@ -124,10 +127,23 @@
   drawPlatforms = function expandedPlatformRendering(...args) {
     previousDrawPlatforms.apply(this, args);
     const collapsing = collapseByStage.get(stage);
-    if (!collapsing?.size) return;
+    const additions = addedByStage.get(stage);
+    if (!additions?.length && !collapsing?.size) return;
     const time = performance.now()/1000;
     c.save();
-    for (const [index, item] of collapsing) {
+    // Explicitly highlight the collision surface even when a newer biome's
+    // own renderer only knows how to paint its original numbered platforms.
+    for (const index of additions || []) {
+      if (!v28PlatformOn(index, time)) continue;
+      const [x,y,width] = stages[stage].plats[index];
+      if (x + width < camX - 870 || x > camX + 870) continue;
+      c.globalAlpha = .66;
+      c.fillStyle = stages[stage].trim;
+      c.fillRect(x + 8, y - 3, Math.max(12, width - 16), 3);
+      c.globalAlpha = .20;
+      c.fillRect(x + 12, y + 2, Math.max(12, width - 24), 9);
+    }
+    for (const [index, item] of collapsing || []) {
       const [x, y, width] = stages[stage].plats[index];
       if (x + width < camX - 870 || x > camX + 870) continue;
       const phase = (time + item.offset) % item.period;
@@ -147,16 +163,17 @@
     c.restore();
   };
 
-  // Paint new skyline landmarks in the extension (3400–4800). The original
-  // background and illustrated platforms remain the dominant visual assets.
+  // Paint new landmarks in the extension (3400–4800), including the later
+  // long-form V45 biomes. Keep the original paintings dominant.
   const previousDrawArena = drawArena;
   drawArena = function expandedWorldScenery(...args) {
     previousDrawArena.apply(this, args);
-    if (stage > 3 || camX < 2520) return;
-    const palette = [
+    if (camX < 2520 || stages[stage]?.plats?.[0]?.[2] < 2400) return;
+    const motif = stage % 4;
+    const palette = stage < 4 ? [
       ['#11172a', '#58bbf0'], ['#442a47', '#f8d6a9'],
       ['#18112c', '#ae83fa'], ['#153b40', '#b8e6d4'],
-    ][stage];
+    ][stage] : [stages[stage].c0, stages[stage].trim];
     c.save();
     for (let k = 0; k < 6; k++) {
       const x = 3420 + k * 244;
@@ -164,18 +181,18 @@
       const height = 85 + (k * 39 + stage * 27) % 125;
       c.globalAlpha = 0.48;
       c.fillStyle = palette[0];
-      if (stage === 0) {
+      if (motif === 0) {
         c.fillRect(x, 565 - height, 100, height);
         c.fillStyle = palette[1];
         for (let y = 575 - height; y < 530; y += 22)
           c.fillRect(x + 14, y, 8, 4);
-      } else if (stage === 1) {
+      } else if (motif === 1) {
         c.fillRect(x + 24, 465 - height / 3, 9, height);
         c.fillRect(x + 105, 465 - height / 3, 9, height);
         c.fillStyle = palette[1];
         c.fillRect(x + 15, 465 - height / 3, 110, 11);
         c.fillRect(x + 30, 495 - height / 3, 80, 7);
-      } else if (stage === 2) {
+      } else if (motif === 2) {
         c.beginPath();c.moveTo(x + 55, 565 - height);
         c.lineTo(x + 118, 565);c.lineTo(x - 8, 565);c.closePath();c.fill();
         c.strokeStyle = palette[1]; c.lineWidth = 3;c.stroke();
