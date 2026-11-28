@@ -44,6 +44,18 @@
     target.hidden = !text;
   }
 
+  function acceptIdentity(profile) {
+    if (!profile?.id) throw new Error('La sesión no tiene un identificador válido.');
+    const provider = profile.provider === 'password' ? 'password' : 'google';
+    publishIdentity(Object.freeze({
+      id: provider + '_' + profile.id,
+      name: profile.name || 'Jugador',
+      provider,
+      cloudSync: true,
+    }));
+    if (screen) screen.hidden = true;
+  }
+
   function enterGuest() {
     const previous = savedGuest();
     const input = screen.querySelector('#ar-v69-nickname');
@@ -55,6 +67,7 @@
     }
     const guest = { id: previous?.id || guestId(), name: name || previous?.name || 'Jugador' };
     store.set(JSON.stringify(guest));
+    void window.AnimeRiftGoogleNative?.signOut?.().catch(() => {});
     publishIdentity(Object.freeze({ ...guest, provider: 'guest', cloudSync: false }));
     screen.hidden = true;
   }
@@ -85,13 +98,7 @@
     try {
       const profile = await bridge.signIn();
       if (!profile || !profile.id) throw new Error('No se recibió una cuenta válida.');
-      publishIdentity(Object.freeze({
-        id: 'google_' + profile.id,
-        name: profile.name || 'Jugador',
-        provider: 'google',
-        cloudSync: false,
-      }));
-      screen.hidden = true;
+      acceptIdentity(profile);
     } catch (error) {
       const detail = String(error?.message || error || '');
       const code = String(error?.code || '').replace(/[^a-zA-Z0-9_/-]/g, '').slice(0, 40);
@@ -182,7 +189,7 @@
             </button>
 
             <p id="ar-v69-notice" role="status" class="ar-v69-notice" hidden></p>
-            <p id="ar-v69-cloud-note" class="ar-v69-cloud-note">Sin cuenta: guardado local. Google en Android: acceso en pruebas; sincronización aún pendiente.</p>
+            <p id="ar-v69-cloud-note" class="ar-v69-cloud-note">Sin cuenta: guardado local. Cuenta conectada: perfil y partidas en nube con Firebase.</p>
           </div>
           <div class="ar-v69-entry-footer"><span>PC + ANDROID</span><span>VERSIÓN DE PRUEBA</span></div>
         </section>
@@ -203,9 +210,10 @@
   // Guest IDs are local identifiers, never authentication credentials.
   window.AnimeRiftV69 = Object.freeze({
     getIdentity: () => currentIdentity,
+    acceptIdentity,
     showAccess,
     signOut: () => {
-      if (currentIdentity?.provider === 'google') {
+      if (currentIdentity && currentIdentity.provider !== 'guest') {
         void window.AnimeRiftGoogleNative?.signOut?.().catch(() => {});
       }
       publishIdentity(null);

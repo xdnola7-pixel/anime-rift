@@ -72,3 +72,7 @@ No se deben poner secretos de OAuth ni credenciales administrativas en `config.j
 La configuración pública `android-app/google-services.json` corresponde a `com.animerift.v69`. El botón usa el SDK nativo con Credential Manager, sin abrir Google dentro de la WebView. Se distribuye como APK de prueba.
 
 GitHub Actions reutiliza una `debug.keystore` **solo para pruebas** mediante caché y escribe el SHA-1 en el resumen del trabajo Android. Agrega ese SHA-1 en Firebase > Configuración del proyecto > Tu aplicación Android, descarga de nuevo `google-services.json` y actualízalo en el repositorio. La caché puede caducar; antes de distribuir públicamente se necesitará una clave de firma de producción protegida. No compartas secretos de cuentas de servicio. El progreso sigue siendo local incluso al iniciar con Google.
+
+## Cuentas y partidas sincronizadas (Android)
+
+Consulta [README-V69-ACCOUNTS.md](README-V69-ACCOUNTS.md): acceso con usuario único y contraseña, perfil y foto de galería, respaldo automático en Firebase y configuración necesaria de Firestore. El multijugador sigue deshabilitado en el juego. En Windows las cuentas siguen pendientes y funciona el invitado local.

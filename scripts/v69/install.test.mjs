@@ -15,8 +15,12 @@ test('inserts the access layer once, leaving original game HTML intact', () => {
     const output = readFileSync(index, 'utf8');
     assert.match(output, /v69\/access\.css/);
     assert.match(output, /v69\/access\.js/);
+    assert.match(output, /v69\/accounts\.css/);
+    assert.match(output, /v69\/engine-sync\.js/);
+    assert.match(output, /v69\/accounts\.js/);
     assert.match(output, /<div id="game">V68<\/div>/);
     assert.equal(existsSync(path.join(folder, 'v69', 'access.css')), true);
+    assert.equal(existsSync(path.join(folder, 'v69', 'accounts.js')), true);
     assert.equal(installV69({ index, platform: 'cel' }), false);
     assert.equal(readFileSync(index, 'utf8'), output);
   } finally {

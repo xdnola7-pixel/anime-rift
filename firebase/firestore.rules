@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function loggedIn() {
+      return request.auth != null;
+    }
+    function owns(uid) {
+      return loggedIn() && request.auth.uid == uid;
+    }
+    function validHandle(handle) {
+      return handle is string && handle.matches('^[a-z][a-z0-9_]{2,15}$') &&
+        !(handle in ['admin','support','system','moderator','firebase','google','animerift']);
+    }
+    function handleBelongsToOwner(handle, uid) {
+      return validHandle(handle) &&
+        exists(/databases/$(database)/documents/v69Handles/$(handle)) &&
+        get(/databases/$(database)/documents/v69Handles/$(handle)).data.uid == uid;
+    }
+
+    // Atomic username reservation: only the initial creator can claim a name.
+    // Username docs cannot be listed, overwritten or read by other players.
+    match /v69Handles/{handle} {
+      allow read: if false;
+      allow create: if loggedIn() && validHandle(handle) &&
+        request.resource.data.keys().hasOnly(['uid']) &&
+        request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /v69Profiles/{uid} {
+      allow get: if owns(uid);
+      allow list, delete: if false;
+      allow create, update: if owns(uid) &&
+        request.resource.data.keys().hasOnly(['handle','displayName','avatar','updatedAt']) &&
+        request.resource.data.keys().hasAll(['handle','displayName','avatar','updatedAt']) &&
+        handleBelongsToOwner(request.resource.data.handle, uid) &&
+        request.resource.data.displayName is string &&
+        request.resource.data.displayName.size() >= 2 &&
+        request.resource.data.displayName.size() <= 20 &&
+        request.resource.data.avatar is string &&
+        request.resource.data.avatar.size() <= 48000 &&
+        (request.resource.data.avatar == '' ||
+          request.resource.data.avatar.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')) &&
+        request.resource.data.updatedAt is number;
+    }
+
+    match /v69Saves/{uid} {
+      allow get: if owns(uid);
+      allow list, delete: if false;
+      allow create, update: if owns(uid) &&
+        request.resource.data.keys().hasOnly(['schema','blob','updatedAt']) &&
+        request.resource.data.keys().hasAll(['schema','blob','updatedAt']) &&
+        request.resource.data.schema == 1 &&
+        request.resource.data.blob is string &&
+        request.resource.data.blob.size() <= 240000 &&
+        request.resource.data.updatedAt is number;
+    }
+  }
+}

@@ -1,0 +1,89 @@
+/* Anime Rift V69 · cuenta del luchador. Manga ink, no generic settings cards. */
+.ar-v69-account-panel, .ar-v69-account-panel * { box-sizing: border-box; }
+.ar-v69-account-panel {
+  position: relative;
+  margin: 18px 0 24px;
+  padding: clamp(14px,2.4vw,24px);
+  color: #f8f5ee;
+  border: 2px solid #e7e5db;
+  background: linear-gradient(130deg,#22232d 0%,#0c0e14 48%,#181922 100%);
+  box-shadow: 6px 6px 0 #06070a, inset 0 0 0 1px #6f707a66;
+  font: 700 12px 'Segoe UI',system-ui,sans-serif;
+  overflow: hidden;
+}
+.ar-v69-account-panel::before {
+  content: ''; position: absolute; top: -55%; right: -8%; width: 40%; height: 180%;
+  border: 1px solid #b1a8b750; transform: rotate(27deg); pointer-events: none;
+  background: repeating-linear-gradient(145deg,transparent 0 12px,#ffffff0a 13px 14px);
+}
+.ar-v69-account-heading,.ar-v69-account-main,.ar-v69-account-fields,.ar-v69-account-actions {
+  position: relative; z-index: 1;
+}
+.ar-v69-account-heading { display:flex;justify-content:space-between;align-items:center;gap:12px;
+  border-bottom:1px solid #e5e2d0a0;padding-bottom:12px;margin-bottom:15px;
+  font:900 clamp(15px,2.4vw,24px) Impact,'Arial Black',system-ui,sans-serif;letter-spacing:.08em; }
+.ar-v69-account-heading b { font:800 9px monospace;color:#c5c4ca;letter-spacing:.07em;text-align:right; }
+.ar-v69-account-main { display:flex;align-items:center;gap:17px;margin-bottom:16px; }
+.ar-v69-account-photo { width:86px;height:86px;flex-shrink:0;display:grid;place-items:center;
+  border:3px solid #f7f5eb;background:repeating-linear-gradient(45deg,#323540 0 6px,#101217 6px 12px);
+  box-shadow:4px 4px 0 #010204;overflow:hidden; }
+.ar-v69-account-photo img { display:block;width:100%;height:100%;object-fit:cover; }
+.ar-v69-account-photo [hidden] { display:none!important; }
+.ar-v69-account-photo span { font:italic 900 50px Impact,sans-serif;color:#f9f7ef; }
+.ar-v69-account-summary { min-width:0; }
+.ar-v69-account-summary strong {display:block;font:italic 900 clamp(22px,3.2vw,32px) Impact,sans-serif;
+  letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#ar-v69-account-status {margin:7px 0 0;color:#dbd8d0;font:650 11px/1.5 'Segoe UI',sans-serif;}
+.ar-v69-account-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.ar-v69-account-fields label { display:grid;gap:7px;font:900 10px monospace;color:#cbc8ce;letter-spacing:.1em; }
+.ar-v69-account-fields input {display:block;width:100%;min-height:42px;padding:10px 12px;
+  border:1px solid #c7c6be;background:#11131b;color:#fff;font:700 13px system-ui,sans-serif;outline:none;}
+.ar-v69-account-fields input:focus {border-color:#fff;box-shadow:0 0 0 2px #9e98bc77;}
+.ar-v69-account-fields input:disabled {opacity:.55;}
+.ar-v69-account-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:16px 0 12px;}
+.ar-v69-account-actions button { min-height:40px;border:1px solid #dedbd3;padding:8px 10px;
+  color:#f9f7ef;background:#22242f;font:900 11px 'Arial Narrow',Impact,sans-serif;letter-spacing:.04em;
+  cursor:pointer;transition:background .14s,transform .14s; }
+.ar-v69-account-actions button:first-child,.ar-v69-account-actions button:nth-child(3) {background:#f5f1e8;color:#15151b;}
+.ar-v69-account-actions button:hover:not(:disabled) {transform:translateY(-2px);background:#6c6880;color:#fff;}
+.ar-v69-account-actions button:disabled {opacity:.35;cursor:not-allowed;}
+.ar-v69-account-panel small {position:relative;z-index:1;color:#b7b4b9;font:500 10px/1.5 system-ui,sans-serif;}
+.ar-v69-account-linkpass {position:relative;z-index:1;display:grid;gap:9px;padding:12px;
+  margin-bottom:14px;border:1px solid #85818f;background:#151821;}
+.ar-v69-account-linkpass[hidden]{display:none!important;}
+.ar-v69-account-linkpass label{display:grid;gap:5px;font:800 10px monospace;color:#e7e5e7;}
+.ar-v69-account-linkpass input{min-height:39px;width:100%;background:#0b0d12;border:1px solid #aaa4b0;
+  color:#fff;padding:8px 10px;font:700 13px system-ui;}
+.ar-v69-account-linkpass button{min-height:37px;border:0;background:#ece9e3;color:#181a20;font:900 11px Impact,system-ui;cursor:pointer;}
+
+#ar-v69-access .ar-v69-password-access {margin-top:12px;position:relative;z-index:4;}
+#ar-v69-access .ar-v69-password-access [hidden] {display:none!important;}
+#ar-v69-access #ar-v69-login-toggle {margin-top:2px;background:#eeeae1;color:#131419;
+  border:2px solid #16171b;box-shadow:3px 3px 0 #a09b91;min-height:39px;}
+#ar-v69-access #ar-v69-login-toggle span {margin-left:auto;font-size:18px;}
+#ar-v69-access #ar-v69-password-form {margin-top:12px;padding:13px;background:#191c26;color:#f8f7ee;
+  box-shadow:4px 4px 0 #b9b6b0;border:2px solid #13141a;}
+#ar-v69-access .ar-v69-auth-tabs {display:flex;gap:7px;margin-bottom:10px;}
+#ar-v69-access .ar-v69-auth-tabs button {flex:1;min-height:35px;border:1px solid #83828c;
+  background:#2e303a;color:#ddd8d3;font-size:10px;}
+#ar-v69-access .ar-v69-auth-tabs button.selected {background:#f5f1e8;color:#121318;}
+#ar-v69-access #ar-v69-password-form label {font-size:10px;display:block;margin:10px 0 5px;color:#e2e0e3;}
+#ar-v69-access #ar-v69-password-form input {display:block;width:100%;height:35px;margin-top:6px;padding:6px 10px;
+  border:1px solid #9697a0;background:#0b0d12;color:#f8f8f6;outline:none;}
+#ar-v69-access #ar-v69-password-form input:focus {border-color:#fff;box-shadow:0 0 0 2px #aca5b5;}
+#ar-v69-access #ar-v69-password-form [data-auth-submit] {margin-top:13px;min-height:38px;
+  background:#f3f1e8;border:0;color:#15151b;}
+#ar-v69-access .ar-v69-auth-warning {margin:9px 0 0;font:500 10px/1.35 system-ui;color:#d0cdd4;}
+#ar-v69-access .ar-v69-entry {overflow-y:auto;}
+
+@media (max-width:720px) {
+  .ar-v69-account-fields {grid-template-columns:1fr;}
+  .ar-v69-account-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ar-v69-account-photo {width:64px;height:64px;}
+}
+@media (max-height:500px) {
+  #ar-v69-access .ar-v69-panel-content {margin:0 auto;}
+  #ar-v69-access .ar-v69-password-access {margin-bottom:8px;}
+  #ar-v69-access #ar-v69-password-form {padding:9px;}
+  #ar-v69-access #ar-v69-password-form label {margin:6px 0 4px;}
+}

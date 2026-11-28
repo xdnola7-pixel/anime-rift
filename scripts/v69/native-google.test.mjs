@@ -7,11 +7,11 @@ import vm from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const moduleSource = readFileSync(path.join(root, 'android-app/auth/native-google.mjs'), 'utf8')
-  .replace(/^import .*$/m, '');
+  .replace(/^import .*$/gm, '');
 
 function startBridge(firebase) {
   const window = {};
-  vm.runInNewContext(moduleSource, { window, FirebaseAuthentication: firebase });
+  vm.runInNewContext(moduleSource, { window, FirebaseAuthentication: firebase, FirebaseFirestore: {} });
   return window.AnimeRiftGoogleNative;
 }
 
