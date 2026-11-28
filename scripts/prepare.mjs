@@ -112,3 +112,43 @@ if (choice === 'cel') {
   console.log('HTML móvil: ' + Math.round(htmlSize / 1048576) + ' MiB -> ' + (afterSize / 1048576).toFixed(1) + ' MiB.');
   console.log('Interfaz móvil: navegación táctil y scroll de menús incluidos.');
 }
+
+if (choice === 'pc') {
+  // Electron también sufría al abrir el HTML monolítico de ~184 MiB.
+  // Mantener los recursos intactos, pero como archivos locales accesibles por file://.
+  // No tocar el código del juego, los controles, el audio ni el ajuste móvil.
+  const originalHtml = readFileSync(index, 'utf8');
+  const embeddedDir = path.join(config.destination, 'assets', 'embedded');
+  mkdirSync(embeddedDir, { recursive: true });
+  const extensions = {
+    'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg',
+    'image/gif': 'gif', 'audio/mpeg': 'mp3',
+    'font/woff': 'woff', 'font/woff2': 'woff2',
+  };
+  let extractedRefs = 0;
+  const filenames = new Set();
+  const optimizedHtml = originalHtml.replace(
+    /data:(image\/(?:webp|png|jpeg|gif)|audio\/mpeg|font\/woff2?);base64,([A-Za-z0-9+/=]+)/g,
+    (uri, mime, encoded) => {
+      const bytes = Buffer.from(encoded, 'base64');
+      if (bytes.length === 0) throw new Error('Recurso vacío: ' + mime);
+      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 24);
+      const name = hash + '.' + extensions[mime];
+      if (!filenames.has(name)) {
+        writeFileSync(path.join(embeddedDir, name), bytes);
+        filenames.add(name);
+      }
+      extractedRefs++;
+      return 'assets/embedded/' + name;
+    },
+  );
+  if (extractedRefs < 400 || filenames.size < 400 ||
+      /data:(?:image|audio|font)\/[\w.+-]+;base64,/.test(optimizedHtml)) {
+    throw new Error('No se pudieron extraer todos los recursos de PC.');
+  }
+  writeFileSync(index, optimizedHtml);
+  const afterSize = Buffer.byteLength(optimizedHtml);
+  if (afterSize > 4_000_000) throw new Error('El HTML de PC sigue siendo demasiado grande.');
+  console.log('Optimización PC: ' + extractedRefs + ' referencias, ' + filenames.size + ' recursos offline.');
+  console.log('HTML PC: ' + Math.round(htmlSize / 1048576) + ' MiB -> ' + (afterSize / 1048576).toFixed(1) + ' MiB.');
+}

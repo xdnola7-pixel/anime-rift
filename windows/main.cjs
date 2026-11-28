@@ -12,7 +12,8 @@ function createWindow() {
     autoHideMenuBar: true,
     backgroundColor: '#130922',
     icon: path.join(__dirname, 'branding', 'kaien.ico'),
-    show: false,
+    // Mostrar la ventana mientras se carga el juego: el primer render puede tardar.
+    show: true,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -21,7 +22,6 @@ function createWindow() {
     },
   });
 
-  window.once('ready-to-show', () => window.show());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith('file:')) event.preventDefault();
