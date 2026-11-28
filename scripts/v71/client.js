@@ -21,7 +21,7 @@
   const serverUrl = typeof config.serverUrl === 'string' ? config.serverUrl.trim() : '';
   const validUrl = /^wss:\/\/[^\s/?#]+(?:\/[^\s?#]*)?$/.test(serverUrl) ||
     /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?:\/[^\s?#]*)?$/.test(serverUrl);
-  let root, openButton, socket, playerId = null, room = null, publicRooms = [];
+  let root, modeCard, socket, playerId = null, room = null, publicRooms = [];
   let quoteTimer = null, loadingMatch = null, connected = false;
   let pendingConnect = false, lastMessage = '';
   const identity = () => window.AnimeRiftV69?.getIdentity?.();
@@ -139,18 +139,24 @@
     if (!area) return;
     area.replaceChildren();
     if (!publicRooms.length) {
-      const empty = document.createElement('p');
+      const empty = document.createElement('div');
       empty.className = 'rift71-empty';
-      empty.textContent = 'No hay salas públicas libres. Sé quien abra la primera grieta.';
+      empty.innerHTML='<span aria-hidden="true" class="rift71-empty-symbol">✧</span>'+
+        '<strong>EL PORTAL ESTÁ EN CALMA</strong>'+
+        '<span>Aún no hay salas públicas. Puedes abrir la primera.</span>';
       area.appendChild(empty);
       return;
     }
     for (const item of publicRooms.slice(0, 40)) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'rift71-room-entry';
-      b.textContent = String(item.host || 'Jugador').slice(0, 20) + '  /  ' +
-        String(maps[item.mapId] || 'ARENA') + '  ·  ' +
-        String(item.players) + '/' + String(item.maxPlayers);
+      const name=document.createElement('strong');
+      name.textContent=String(item.host||'Jugador').slice(0,20);
+      const info=document.createElement('span');
+      info.textContent=String(maps[item.mapId]||'ARENA')+' · '+
+        String(item.players)+'/'+String(item.maxPlayers)+' JUGADORES';
+      const arrow=document.createElement('b');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');
+      b.append(name,info,arrow);
       b.disabled = !connected || !!room;
       b.addEventListener('click', () => send('join', { code: String(item.code) }));
       area.appendChild(b);
@@ -194,7 +200,7 @@
     const ready = $('[data-rift-ready]');
     if (ready) {
       ready.disabled = room.phase !== 'lobby' || !own || own.fighter === null;
-      ready.textContent = own?.ready ? 'CANCELAR LISTO' : 'ESTOY LISTO';
+      ready.textContent = own?.ready ? 'CANCELAR LISTO' : 'ESTOY LISTO ↗';
     }
     const state = $('[data-rift-phase]');
     if (state) state.textContent = room.phase === 'lobby' ? 'PREPARANDO COMBATE' :
@@ -246,53 +252,111 @@
     if (!root) return;
     root.hidden = false;
     root.classList.add('open');
-    openButton.hidden = true;
     connect();
   }
   function close() {
     root.hidden = true;
     root.classList.remove('open');
-    openButton.hidden = false;
     // Keep room connection alive while the player navigates menus.
   }
+  function installMenuEntry() {
+    const label = document.querySelector('#screen-mode [data-i18n="modeMulti"]');
+    const card = label?.closest('.modeCard');
+    if (!card) return false;
+    if (card.dataset.rift71Entry === 'ready') return true;
+    modeCard = card;
+    card.id = 'rift71-mode-card';
+    card.classList.remove('locked');
+    card.removeAttribute('aria-disabled');
+    card.dataset.rift71Entry = 'ready';
+    card.setAttribute('role','button');
+    card.setAttribute('tabindex','0');
+    card.setAttribute('aria-label','Multijugador. Buscar o crear salas online');
+    label.textContent = 'MULTIJUGADOR';
+    const badge=card.querySelector('.soonBadge');
+    if(badge){badge.className='liveBadge rift71-beta-badge';badge.textContent='BETA ONLINE';}
+    const desc=card.querySelector('.modeDesc');
+    if(desc)desc.textContent='Entra a la arena con hasta cinco luchadores. Crea una sala, invita a tus rivales y pelea por ser el último en pie.';
+    const controls=card.querySelector('.modeControls');
+    if(controls){
+      controls.replaceChildren();
+      const button=document.createElement('button');
+      button.className='fgBtn small cta rift71-enter-btn';
+      button.type='button';
+      button.textContent='ABRIR PORTAL  ›';
+      controls.appendChild(button);
+      button.addEventListener('click',event=>{event.stopPropagation();open();});
+    }
+    card.addEventListener('click',event=>{
+      if(event.target.closest('button'))return;
+      open();
+    });
+    card.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}
+    });
+    return true;
+  }
   function mount() {
-    openButton = document.createElement('button');
-    openButton.id = 'rift71-open';
-    openButton.type = 'button';
-    openButton.textContent = '◈ BUSCAR SALAS PÚBLICAS';
-    openButton.addEventListener('click', open);
     root = document.createElement('section');
     root.id = 'rift71-overlay';
     root.hidden = true;
-    root.innerHTML = '<div class="rift71-panel" role="dialog" aria-modal="true" aria-label="Multijugador">' +
-      '<header><span>◈ ANIME RIFT / ONLINE <small>V71 · PRUEBA</small></span>' +
-      '<button type="button" data-rift-action="close" aria-label="Cerrar">✕</button></header>' +
-      '<div class="rift71-headline"><b>LAS GRIETAS</b><strong>NO SE PELEAN SOLAS.</strong>' +
-      '<p>Encuentra rivales, elige tu luchador y prepara el siguiente combate.</p></div>' +
-      '<p class="rift71-status" data-rift-status role="status">Conectando…</p>' +
-      '<div data-rift-list-view><div class="rift71-actions">' +
-      '<button type="button" data-rift-action="quick">BUSCAR SALA PÚBLICA</button>' +
-      '<button type="button" data-rift-action="create">CREAR SALA PÚBLICA</button>' +
-      '<button type="button" data-rift-action="private">CREAR SALA PRIVADA</button></div>' +
-      '<div class="rift71-code-entry"><input data-rift-join-code maxlength="6" aria-label="Código de sala" placeholder="CÓDIGO DE SALA">' +
-      '<button type="button" data-rift-action="join">UNIRME</button></div>' +
-      '<div class="rift71-section-label">SALAS DISPONIBLES <button type="button" data-rift-action="refresh">↻ ACTUALIZAR</button></div>' +
-      '<div class="rift71-room-list" data-rift-rooms></div></div>' +
-      '<div data-rift-lobby-view hidden><div class="rift71-room-head"><span data-rift-visibility>SALA</span>' +
-      '<b data-rift-code>------</b><button type="button" data-rift-action="copy">COPIAR</button>' +
+    root.innerHTML = '<div class="rift71-panel" role="dialog" aria-modal="true" aria-label="Portal multijugador Anime Rift">' +
+      '<header class="rift71-topbar"><div class="rift71-brand"><span class="rift71-mark" aria-hidden="true">◈</span>' +
+      '<span><small>PORTAL DIMENSIONAL</small><b>ANIME RIFT <em>/ ONLINE</em></b></span></div>' +
+      '<div class="rift71-top-actions"><span class="rift71-version">V71 · BETA</span>' +
+      '<button type="button" data-rift-action="close" aria-label="Volver a elegir modo">‹ VOLVER</button></div></header>' +
+      '<div class="rift71-headline"><div class="rift71-headline-text">' +
+      '<span class="rift71-eyebrow">01 / ANTES DEL COMBATE</span>' +
+      '<h1>ABRE UNA <i>GRIETA.</i></h1>' +
+      '<p>Una arena. Hasta cinco rivales. Solo uno queda en pie.</p></div>' +
+      '<div class="rift71-orbit" aria-hidden="true"><span>AR</span></div></div>' +
+      '<div class="rift71-statusline"><span class="rift71-status-led" aria-hidden="true"></span>' +
+      '<p class="rift71-status" data-rift-status role="status">Conectando…</p></div>' +
+      '<div class="rift71-main" data-rift-list-view>' +
+      '<div class="rift71-feature-stack">' +
+      '<button type="button" class="rift71-feature-card" data-rift-action="quick">' +
+      '<span class="rift71-card-index">01 / EMPAREJAMIENTO</span>' +
+      '<span class="rift71-feature-title">BUSCAR <strong>PARTIDA</strong></span>' +
+      '<span class="rift71-card-sub">Encuentra una sala pública y entra al combate.</span>' +
+      '<span class="rift71-card-footer"><span>2–5 JUGADORES</span><b aria-hidden="true">↗</b></span></button>' +
+      '<div class="rift71-create-row">' +
+      '<button type="button" class="rift71-mini-card" data-rift-action="create"><small>02 / CREA TU ARENA</small>' +
+      '<strong>SALA PÚBLICA</strong><span>Que entre quien se atreva <b aria-hidden="true">↗</b></span></button>' +
+      '<button type="button" class="rift71-mini-card rift71-private-card" data-rift-action="private"><small>03 / SOLO INVITADOS</small>' +
+      '<strong>SALA PRIVADA</strong><span>Comparte un código <b aria-hidden="true">↗</b></span></button></div>' +
+      '<div class="rift71-code-entry"><label for="rift71-code"><small>04 / ¿TE INVITARON?</small>' +
+      '<strong>ENTRAR CON CÓDIGO</strong></label><div class="rift71-code-field">' +
+      '<input id="rift71-code" data-rift-join-code maxlength="6" autocomplete="off" spellcheck="false" aria-label="Código de sala" placeholder="CÓDIGO DE 6 CARACTERES">' +
+      '<button type="button" data-rift-action="join">UNIRME ↗</button></div></div></div>' +
+      '<aside class="rift71-room-board"><div class="rift71-board-top"><span class="rift71-eyebrow">SALAS ACTIVAS / PÚBLICAS</span>' +
+      '<button type="button" data-rift-action="refresh">↻ ACTUALIZAR</button></div>' +
+      '<h2>GRIETAS <i>ABIERTAS</i></h2><div class="rift71-room-list" data-rift-rooms></div>' +
+      '<div class="rift71-board-bottom">LA PRÓXIMA LEYENDA PODRÍA SER LA TUYA. <span>✦</span></div></aside></div>' +
+      '<div class="rift71-lobby-view" data-rift-lobby-view hidden>' +
+      '<div class="rift71-room-head"><span data-rift-visibility>SALA</span>' +
+      '<b data-rift-code>------</b><button type="button" data-rift-action="copy">COPIAR CÓDIGO</button>' +
       '<small data-rift-occupancy>1/5</small></div>' +
+      '<p class="rift71-eyebrow">ELIGE TU LUCHADOR · ESPERA A LOS DEMÁS</p>' +
       '<div class="rift71-members" data-rift-members></div>' +
       '<div class="rift71-pickers"><label>LUCHADOR<select data-rift-fighter></select></label>' +
       '<label>MAPA<select data-rift-map>' +
       '<option value="neo_tokio">NEO TOKIO</option><option value="templo_sakura">TEMPLO SAKURA</option>' +
       '<option value="el_vacio">EL VACÍO</option></select></label></div>' +
-      '<div class="rift71-actions"><button type="button" data-rift-ready>ESTOY LISTO</button>' +
+      '<div class="rift71-actions"><button type="button" data-rift-ready>ESTOY LISTO ↗</button>' +
       '<button type="button" data-rift-action="leave">SALIR DE LA SALA</button></div>' +
       '<p class="rift71-footnote" data-rift-room-note></p>' +
       '<div class="rift71-load" data-rift-load-view hidden><span data-rift-phase>CARGANDO MAPA</span>' +
       '<blockquote data-rift-quote>Que el miedo se quede fuera del portal.</blockquote></div></div>' +
-      '<footer>5 JUGADORES MÁX. <span>SIN CHAT · SOLO CUENTAS VERIFICADAS</span></footer></div>';
-    document.body.append(openButton, root);
+      '<footer class="rift71-footer"><span>◈ ANIME RIFT / 71</span>' +
+      '<span>CINCO VOLUNTADES. UNA SOLA GRIETA.</span><span>SIN CHAT · CUENTAS VERIFICADAS</span></footer></div>';
+    document.body.append(root);
+    if(!installMenuEntry() && typeof MutationObserver!=='undefined'){
+      const observer=new MutationObserver(()=>{
+        if(installMenuEntry())observer.disconnect();
+      });
+      observer.observe(document.body,{childList:true,subtree:true});
+      setTimeout(()=>observer.disconnect(),10000);
+    }
     const fighter = $('[data-rift-fighter]');
     const option = document.createElement('option');
     option.value = ''; option.textContent = 'SELECCIONA TU PERSONAJE';
@@ -333,12 +397,6 @@
     window.addEventListener('animerift:identity', event => {
       if (!event.detail?.id && socket) { socket.close(); }
     });
-    // Avoid covering VS CPU / Historia with the lobby shortcut.
-    setInterval(() => {
-      if (root.hidden && openButton) {
-        try { openButton.hidden = typeof active !== 'undefined' && !!active; } catch {}
-      }
-    }, 1200);
     renderPublicRooms();
     note(validUrl ? 'Entra con tu cuenta para conectar.' : 'Servidor online pendiente de publicar.');
   }

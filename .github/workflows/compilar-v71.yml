@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/compilar-v71.yml'
       - 'scripts/v71/online.js'
+      - 'scripts/v71/client.js'
+      - 'scripts/v71/v71.css'
+      - 'scripts/v71/menu.test.mjs'
 
 permissions:
   contents: read
