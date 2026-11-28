@@ -56,8 +56,7 @@ jobs:
           ANIME_RIFT_GOOGLE_DESKTOP_JSON: ${{ secrets.ANIME_RIFT_GOOGLE_DESKTOP_JSON }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:ANIME_RIFT_GOOGLE_DESKTOP_JSON)) {
-            Write-Host "Cliente Google público integrado (sin credenciales opcionales)."
-            exit 0
+            throw "Falta el secreto de Actions ANIME_RIFT_GOOGLE_DESKTOP_JSON para compilar el EXE con Google."
           }
           $credential = $env:ANIME_RIFT_GOOGLE_DESKTOP_JSON | ConvertFrom-Json
           $installed = $credential.installed
