@@ -20,7 +20,13 @@ async function redeemCode({ code, clientId, redirectUri, codeVerifier, nonce, fe
   });
   const result = await response.json();
   if (!response.ok || typeof result?.id_token !== 'string') {
-    throw new Error('Google no pudo completar el acceso. Revisa el cliente OAuth de escritorio.');
+    // Google returns a short OAuth error code (for example invalid_grant or
+    // invalid_client). Show only that code and HTTP status, never raw provider
+    // details, tokens, authorization codes, or request URLs.
+    const providerCode = typeof result?.error === 'string' &&
+      /^[a-z][a-z0-9_]{1,63}$/.test(result.error) ? result.error : 'respuesta_invalida';
+    const httpStatus = Number.isInteger(response.status) ? response.status : 0;
+    throw new Error(`Google rechazó el acceso (${providerCode}; HTTP ${httpStatus}).`);
   }
   const segments = result.id_token.split('.');
   let claims;

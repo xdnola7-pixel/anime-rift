@@ -74,3 +74,25 @@ test('Token exchange checks ID token audience and session nonce before passing t
     fetchImpl: async () => ({ok:true,json:async()=>({id_token:token({...claims, aud:'other'})})})
   }), /no corresponde/);
 });
+
+test('Google token exchange reports a safe OAuth error code without exposing response details', async () => {
+  const options = {
+    code:'a-code', clientId, redirectUri:'http://127.0.0.1:5000/oauth/callback',
+    codeVerifier:'a-code-verifier', nonce:'a-nonce',
+  };
+  await assert.rejects(() => redeemCode({
+    ...options,
+    fetchImpl: async () => ({
+      ok: false, status: 401,
+      json: async () => ({error:'invalid_client', error_description:'PRIVATE_DETAIL_DO_NOT_DISPLAY'}),
+    }),
+  }), error => /invalid_client; HTTP 401/.test(error.message) &&
+    !error.message.includes('PRIVATE_DETAIL_DO_NOT_DISPLAY'));
+  await assert.rejects(() => redeemCode({
+    ...options,
+    fetchImpl: async () => ({
+      ok: false, status: 400,
+      json: async () => ({error:'invalid_grant', error_description:'private authorization code'}),
+    }),
+  }), /invalid_grant; HTTP 400/);
+});
