@@ -39,3 +39,11 @@ for(const [start,end] of [[7350,7380],[9750,9775],[10758,10802],[11088,11140],[1
   console.log(`\n--- LINES ${start}-${end} ---`);
   for(let i=start-1;i<end;i++) if(lines[i]?.length<6000)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
 }
+console.log('\n=== STAGE GROUPS AND CAMERA ===');
+for(let i=0;i<lines.length;i++){
+  const line=lines[i];
+  if(line.length>6000)continue;
+  if(/(?:const|let) (?:V45_STAGE_FIRST|V46_FIRST|V46_NEW_FIRST|WORLD_SEEDS)\b|\bsingleScreen\b|\bcamX\s*=/.test(line)){
+    console.log(`${String(i+1).padStart(6,' ')}: ${line.slice(0,350)}`);
+  }
+}
