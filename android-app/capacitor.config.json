@@ -1,0 +1,9 @@
+{
+  "appId": "com.animerift.game",
+  "appName": "Anime Rift",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#130922",
+    "allowMixedContent": false
+  }
+}

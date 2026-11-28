@@ -1,0 +1,35 @@
+{
+  "name": "anime-rift-v68-windows",
+  "version": "68.0.0",
+  "private": true,
+  "description": "Anime Rift V68 - aplicación local para Windows",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.animerift.v68",
+    "productName": "Anime Rift",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "branding/kaien.ico",
+      "game/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "branding/kaien.ico"
+    },
+    "portable": {
+      "artifactName": "Anime_Rift_V68_Windows.exe"
+    }
+  }
+}

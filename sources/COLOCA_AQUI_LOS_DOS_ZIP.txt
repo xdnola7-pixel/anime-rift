@@ -1,0 +1,2 @@
+Copia aquí los dos ZIP de V68 (PC y CEL) sin descomprimirlos.
+No los subas como archivos normales al repositorio Git: usa los assets de un release privado.

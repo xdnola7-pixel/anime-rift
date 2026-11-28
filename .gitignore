@@ -1,0 +1,9 @@
+sources/*.zip
+windows/game/
+windows/node_modules/
+windows/dist/
+android-app/www/
+android-app/android/
+android-app/node_modules/
+*.log
+.DS_Store
