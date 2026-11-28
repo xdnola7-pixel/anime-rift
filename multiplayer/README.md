@@ -19,6 +19,8 @@ y jugar una partida real entre PC y Android antes de llamarlo listo para todos.
 - Combate real usando `makeFighter`, `attack`, `stepFighter`, `hit`,
   habilidades, plataformas y la física de Anime Rift.
 - FFA: **una sola eliminación por K.O.**; el último luchador en pie gana.
+- Si un invitado abandona durante el combate, queda eliminado y el resto
+  sigue jugando. Si sale el anfitrión, todos regresan a la sala de espera.
 - Hasta tres dashes de rescate después de un lanzamiento fuerte,
   explosiones de Rift Break y al salir del escenario.
 - El anfitrión envía estados aproximadamente 14 veces por segundo;

@@ -117,6 +117,17 @@ test('server room reset tears down online battle cleanly',()=>{
   assert.ok(env.graphics.includes('exit'));
 });
 
+test('a departing non-host becomes eliminated without stopping the whole FFA',()=>{
+  const env=setup({count:3});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  env.fire('animerift:multiplayer-room',{...env.room,players:env.room.players.slice(0,2)});
+  assert.equal(vm.runInContext('window.AnimeRiftV71Online.active',env.ctx),true);
+  env.tick(1100);
+  const state=env.sent.find(x=>x.type==='state')?.payload;
+  assert.ok(state);
+  assert.equal(state.f[2][4],0,'the leaving fighter must be eliminated');
+});
+
 test('one KO eliminates a fighter and the last survivor wins immediately',()=>{
   const env=setup({count:2});
   env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});

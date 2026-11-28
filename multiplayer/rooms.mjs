@@ -169,17 +169,25 @@ export class RoomRegistry {
     const room = this.rooms.get(code);
     this.membership.delete(id);
     if (!room) return null;
+    const hostLeft = id === room.hostId;
+    const inCombat = room.phase === 'playing';
     room.players.delete(id);
     if (room.players.size === 0) {
       this.rooms.delete(code);
       return null;
     }
-    room.phase = 'lobby';
-    room.started = false;
-    room.matchId = null;
-    room.seed = null;
-    if (id === room.hostId) room.hostId = [...room.players.keys()][0];
-    this.resetReady(room);
+    if (hostLeft || !inCombat) {
+      // If the authoritative host quits, combat cannot safely continue.
+      // Reset the room and let a new host start another match.
+      room.phase = 'lobby';
+      room.started = false;
+      room.matchId = null;
+      room.seed = null;
+      if (hostLeft) room.hostId = [...room.players.keys()][0];
+      this.resetReady(room);
+    }
+    // When a non-host quits a live FFA, keep its matchId and stage. The
+    // remaining fighters may finish; peers mark the quitter as eliminated.
     return this.snapshot(room);
   }
 

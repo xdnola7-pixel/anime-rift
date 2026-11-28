@@ -413,7 +413,19 @@
     if(kind==='state')receiveSnapshot(from,payload);
   });
   window.addEventListener('animerift:multiplayer-room',event=>{
-    if(match&&!roomIsPlaying(event.detail))stop(false);
+    if(!match)return;
+    const room=event.detail;
+    if(!roomIsPlaying(room)||room.matchId!==match.id){stop(false);return;}
+    const connectedIds=new Set(room.players.map(x=>x.id));
+    for(const actor of match.players){
+      if(!connectedIds.has(actor.id)){
+        actor.alive=false;
+        actor.unit.hp=0;
+        actor.unit.v71Recoveries=0;
+      }
+    }
+    const survivors=match.players.filter(actor=>actor.alive);
+    if(survivors.length<=1)endRound(survivors[0]?.id||'EMPATE');
   });
   window.addEventListener('animerift:multiplayer-left',()=>stop(false));
   document.addEventListener('keydown',event=>{
