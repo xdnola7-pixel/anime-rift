@@ -18,10 +18,11 @@ test('V71 installs public lobby resources in PC and Android exactly once', () =>
       assert.match(html, /v71\/client\.js/);
       assert.match(html, /v71\/maps\.js/);
       assert.match(html, /v71\/impact\.js/);
+      assert.match(html, /v71\/rewards\.js/);
       assert.match(html, /const WORLD_WIDTH = 4800;/);
       assert.doesNotMatch(html, /const WORLD_WIDTH = 3600;/);
       assert.match(html, /v71\/v71\.css/);
-      for (const name of ['client.js', 'config.js', 'v71.css', 'maps.js', 'impact.js']) {
+      for (const name of ['client.js', 'config.js', 'v71.css', 'maps.js', 'impact.js', 'rewards.js']) {
         assert.equal(existsSync(path.join(tmp, 'v71', name)), true);
       }
       const config = readFileSync(path.join(tmp, 'v71', 'config.js'), 'utf8');

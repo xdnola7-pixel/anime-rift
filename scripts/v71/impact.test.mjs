@@ -11,6 +11,8 @@ function makeEngine() {
   vm.runInContext(`
     let WORLD_WIDTH=4800,WORLD_HEIGHT=930,gameMode='cpu',curScreen='game';
     const cfg={quality:'high',reduceFlash:false};
+    const prof={v71RescueDashes:0,v71TripleRescues:0};
+    function saveProf(){}
     const fighter=()=>({hp:360,pct:110,launch:0,stun:0,grounded:false,dash:0,
       dashCd:0,guard:false,airDash:false,face:1,move:0,invuln:0,jumps:2,
       x:300,y:250,vx:0,vy:0,r:{col:'#aabbff'}});
@@ -50,7 +52,8 @@ test('Rift Break gives exactly three air rescue dashes, then restores original c
       attempts.push(dash(p,-1));
     }
     ({initial,attempts,remaining:p.v71Recoveries,velocity:p.vx,
-      recovery:p.vy,fxCount:events.filter(e=>e==='ring').length});
+      recovery:p.vy,fxCount:events.filter(e=>e==='ring').length,
+      count:prof.v71RescueDashes,triples:prof.v71TripleRescues});
   `,ctx);
   assert.equal(state.initial,3);
   assert.deepEqual([...state.attempts],[true,true,true,false]);
@@ -58,6 +61,8 @@ test('Rift Break gives exactly three air rescue dashes, then restores original c
   assert.equal(state.velocity,-920);
   assert.ok(state.recovery<=-225);
   assert.ok(state.fxCount>=2);
+  assert.equal(state.count,3);
+  assert.equal(state.triples,1);
 });
 
 test('landing resets recovery so next jump uses regular dash rules',()=>{

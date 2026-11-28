@@ -27,6 +27,14 @@
       (f.x < 100 ? 1 : f.x > WORLD_WIDTH - 100 ? -1 : 0);
     const dir = Math.sign(direction || toCenter || f.face || 1);
     f.v71Recoveries -= 1;
+    const playerControlled = f === p || f === v41Fight?.hero;
+    if (playerControlled && typeof prof === 'object' && prof) {
+      prof.v71RescueDashes = Math.min(1000000,(Number(prof.v71RescueDashes)||0)+1);
+      if (f.v71Recoveries === 0) {
+        prof.v71TripleRescues = Math.min(100000,(Number(prof.v71TripleRescues)||0)+1);
+      }
+      try {saveProf();} catch (_) {}
+    }
     f.airDash = true;
     f.launch = 0;
     f.dash = .22;
