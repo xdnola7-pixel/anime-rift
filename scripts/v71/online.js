@@ -180,7 +180,7 @@
     const held=Math.floor(finite(command.held,0,255));
     const edge=Math.floor(finite(command.edge,0,255));
     const wasGuarding=f.guard;
-    f.guard=!!(held&BIT.BLOCK)&&f.stun<=0&&f.guardLock<=0&&f.guardHp>0;
+    f.guard=!!(held&BIT.BLOCK)&&f.anim<=0&&f.stun<=0&&f.guardLock<=0&&f.guardHp>4;
     if(f.guard&&!wasGuarding)f.guardStart=now;
     f.crouch=!!(held&BIT.DOWN);
     if(f.crouch&&!f.dropHeld)tryDropPlatform(f);
@@ -234,9 +234,11 @@
     }
   }
 
-  function updateWorldEffects(dt) {
+  function updateWorldEffects(dt,authoritative=true) {
     for(const s of shots){
       s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
+      // Peers only animate VFX. They must never apply projectile damage.
+      if(!authoritative)continue;
       if(!s.b||s.b.hp<=0){s.t=0;continue;}
       const y=s.b.y-(s.b.crouch&&s.b.grounded?42:62);
       if(Math.abs(s.x-s.b.x)<38&&Math.abs(s.y-y)<62){
@@ -324,9 +326,14 @@
     const current=match;if(!current)return;
     const dt=clamp((now-current.at)/1000,0,.033);current.at=now;
     try{
+      screenFlash=Math.max(0,screenFlash-dt*1.4);
+      fightBanner=Math.max(0,fightBanner-dt);
+      shake*=Math.pow(.90,dt*60);
+      if(parryBanner){parryBanner.t-=dt;if(parryBanner.t<=0)parryBanner=null;}
       if(current.host)hostTick(dt,now);
       else {
         nonHostInput(now);
+        updateWorldEffects(dt,false);
         for(const actor of current.players){
           const unit=actor.unit;
           if(Number.isFinite(unit.v71NetX))unit.x+=(unit.v71NetX-unit.x)*Math.min(1,dt*13);

@@ -37,6 +37,7 @@ function setup({host=true,count=5}={}) {
     const keys={},pulse=new Set();let stickX=0,stickY=0;
     let stage=0,choice=0,rivalChoice=1,gameMode='cpu',raf=0;
     let camX=640,camY=390,camZoom=1;
+    let screenFlash=.5,fightBanner=1.05,shake=10,parryBanner=null;
     let WORLD_WIDTH=4800,WORLD_HEIGHT=930,MAX_HP=360;
     const cfg={quality:'high'};
     const prof={v71RescueDashes:0,v71TripleRescues:0};
@@ -89,6 +90,8 @@ test('a five-player Firebase room enters actual free-for-all simulation',()=>{
   assert.equal(states[0].payload.f[0].length,19);
   assert.ok(JSON.stringify(states[0].payload).length<2048);
   assert.ok(env.graphics.filter(x=>x==='sprite').length>=3);
+  assert.ok(vm.runInContext('screenFlash',env.ctx)<.5,
+    'visual flashes must fade rather than stay on screen all match');
 });
 
 test('a peer sends only bounded control input and receives host snapshots',()=>{
