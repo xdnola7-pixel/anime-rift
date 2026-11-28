@@ -1,0 +1,30 @@
+name: Inspeccionar motor V68 para V70
+
+on:
+  push:
+    branches: [v70-combate-progresion]
+    paths:
+      - '.github/workflows/inspeccionar-v70.yml'
+      - 'scripts/v70/inspect.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Obtener HTML original privado de V68
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sources
+          gh release download v68-fuentes --pattern 'Anime_Rift_V68_PC_Jukebox_PRUEBA.zip' --dir sources --clobber
+          unzip -p sources/Anime_Rift_V68_PC_Jukebox_PRUEBA.zip Anime_Rift_V68_PC_Jukebox_Dimensional.html > "$RUNNER_TEMP/rift-v68.html"
+      - name: Inspeccionar estructura de combate e historia
+        run: node scripts/v70/inspect.mjs "$RUNNER_TEMP/rift-v68.html"
