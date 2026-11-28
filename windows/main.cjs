@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('node:path');
 const { googleDesktopLogin } = require('./google-oauth.cjs');
-const { clientId } = require('./google-desktop-client.json');
+const { clientId, clientSecret } = require('./google-desktop-client.json');
 let mainWindow = null;
 let googlePending = false;
 
@@ -12,7 +12,7 @@ ipcMain.handle('animerift:google-sign-in', async event => {
   }
   if (googlePending) throw new Error('Google ya está abriendo una sesión.');
   googlePending = true;
-  try { return await googleDesktopLogin({ clientId, openExternal: url => shell.openExternal(url) }); }
+  try { return await googleDesktopLogin({ clientId, clientSecret, openExternal: url => shell.openExternal(url) }); }
   finally { googlePending = false; }
 });
 

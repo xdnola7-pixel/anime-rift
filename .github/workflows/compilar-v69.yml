@@ -50,6 +50,33 @@ jobs:
       - name: Empaquetar cuentas Firebase para Windows
         working-directory: windows
         run: npm run build:auth
+      - name: Integrar credencial OAuth de escritorio de forma privada
+        shell: pwsh
+        env:
+          ANIME_RIFT_GOOGLE_DESKTOP_JSON: ${{ secrets.ANIME_RIFT_GOOGLE_DESKTOP_JSON }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ANIME_RIFT_GOOGLE_DESKTOP_JSON)) {
+            Write-Host "Cliente Google público integrado (sin credenciales opcionales)."
+            exit 0
+          }
+          $credential = $env:ANIME_RIFT_GOOGLE_DESKTOP_JSON | ConvertFrom-Json
+          $installed = $credential.installed
+          if ($null -eq $installed -or $installed.client_id -notmatch '^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$') {
+            throw "Se necesita un JSON OAuth del tipo Aplicación de escritorio."
+          }
+          if ([string]::IsNullOrWhiteSpace($installed.client_secret)) {
+            throw "Al JSON OAuth de escritorio le falta client_secret."
+          }
+          $config = @{
+            clientId = [string]$installed.client_id
+            clientSecret = [string]$installed.client_secret
+          } | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Get-Location) 'windows/google-desktop-client.json'),
+            $config,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+          Write-Host "Credencial OAuth de escritorio integrada sin imprimir su contenido."
       - name: Compilar V69 Windows
         working-directory: windows
         run: npm run dist

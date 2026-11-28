@@ -96,3 +96,36 @@ test('Google token exchange reports a safe OAuth error code without exposing res
     }),
   }), /invalid_grant; HTTP 400/);
 });
+
+test('Desktop credential is sent only in token exchange, never in browser URL', async () => {
+  const secret = 'TEST_ONLY_DESKTOP_SECRET';
+  await googleDesktopLogin({
+    clientId, clientSecret: secret, timeoutMs: 3000,
+    openExternal: async url => {
+      assert.ok(!url.includes(secret));
+      const oauth = new URL(url);
+      const address = new URL(oauth.searchParams.get('redirect_uri'));
+      address.searchParams.set('state', oauth.searchParams.get('state'));
+      address.searchParams.set('code', 'freshcode');
+      await fetch(address.toString());
+    },
+    exchange: async ({clientSecret, code}) => {
+      assert.equal(clientSecret, secret);
+      assert.equal(code, 'freshcode');
+      return {idToken:'google-id-token-for-firebase'};
+    },
+  });
+  const result = await assert.rejects(redeemCode({
+    code:'code', clientId, clientSecret:secret, nonce:'nonce',
+    redirectUri:'http://127.0.0.1:1234/oauth/callback',
+    codeVerifier:'verifier',
+    fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://oauth2.googleapis.com/token');
+      assert.ok(!String(url).includes(secret));
+      assert.equal(options.body.get('client_secret'), secret);
+      assert.equal(options.body.get('code_verifier'), 'verifier');
+      assert.equal(options.body.get('redirect_uri'), 'http://127.0.0.1:1234/oauth/callback');
+      return {ok:false, status:400, json:async()=>({error:'invalid_grant'})};
+    },
+  }), /invalid_grant/);
+});
