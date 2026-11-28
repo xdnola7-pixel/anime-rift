@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const moduleSource = readFileSync(path.join(root, 'android-app/auth/native-google.mjs'), 'utf8')
-  .replace(/^import .* from '@capacitor-firebase\\/authentication';\\s*/m, '');
+  .replace(/^import .*$/m, '');
 
 function startBridge(firebase) {
   const window = {};

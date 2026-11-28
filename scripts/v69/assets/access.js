@@ -96,8 +96,8 @@
       const detail = String(error?.message || error || '');
       const code = String(error?.code || '').replace(/[^a-zA-Z0-9_/-]/g, '').slice(0, 40);
       const diagnostic = code ? ' [' + code + ']' :
-        /(?:^|\\D)(10|12500|12501)(?:\\D|$)/.test(detail) ? ' [Google 10/125xx]' : '';
-      const canceled = /cancel|cancelad|dismiss|dismissed/i.test(detail);
+        /(?:^|\D)(10|12500|12501)(?:\D|$)/.test(detail) ? ' [Google 10/125xx]' : '';
+      const canceled = /cancel|cancelad|dismiss/i.test(detail);
       if (canceled) {
         message('Inicio de sesión cancelado.');
       } else if (/network|conexión|connection|unreachable|timeout/i.test(detail)) {
@@ -106,10 +106,10 @@
         message('Google no encontró una cuenta disponible' + diagnostic + '. Revisa las cuentas de tu celular.');
       } else {
         const safeDetail = detail
-          .replace(/https?:\\/\\/\\S+/gi, '[enlace]')
-          .replace(/[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}/gi, '[correo]')
+          .replace(/https?:\/\/\S+/gi, '[enlace]')
+          .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[correo]')
           .replace(/[^a-zA-Z0-9ÁÉÍÓÚÜÑáéíóúüñ .:_/-]/g, ' ')
-          .replace(/\\s+/g, ' ').trim().slice(0, 100);
+          .replace(/\s+/g, ' ').trim().slice(0, 100);
         message('Error de Google' + diagnostic + (safeDetail ? ': ' + safeDetail : '') + '. Envíame una captura.');
       }
     } finally {
