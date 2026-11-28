@@ -31,10 +31,33 @@ export function configureAndroidAuth(root = repoRoot) {
   }
 
   const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
-  const appGradle = readFileSync(appGradlePath, 'utf8');
+  let appGradle = readFileSync(appGradlePath, 'utf8');
   if (!appGradle.includes("apply plugin: 'com.google.gms.google-services'")) {
-    writeFileSync(appGradlePath, appGradle.trimEnd() + "\napply plugin: 'com.google.gms.google-services'\n");
+    appGradle = appGradle.trimEnd() + "\napply plugin: 'com.google.gms.google-services'\n";
   }
+  // A fresh Capacitor build can use a different generated debug key every run.
+  // Force Gradle to use the one cached by CI and registered in Firebase.
+  if (!appGradle.includes('ANIME_RIFT_FIXED_DEBUG_SIGNING')) {
+    appGradle += `
+      // ANIME_RIFT_FIXED_DEBUG_SIGNING
+      android {
+        signingConfigs {
+          debug {
+            storeFile file(System.getenv('HOME') + '/.android/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+          }
+        }
+        buildTypes {
+          debug {
+            signingConfig signingConfigs.debug
+          }
+        }
+      }
+    `;
+  }
+  writeFileSync(appGradlePath, appGradle);
 
   const variablesPath = path.join(androidDir, 'variables.gradle');
   let variables = readFileSync(variablesPath, 'utf8');

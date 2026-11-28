@@ -28,6 +28,9 @@ test('sets up native Google auth in Capacitor Gradle exactly once', () => {
     ];
     assert.match(first[0], /com\.google\.gms:google-services:4\.4\.4/);
     assert.match(first[1], /apply plugin: 'com\.google\.gms\.google-services'/);
+    assert.match(first[1], /ANIME_RIFT_FIXED_DEBUG_SIGNING/);
+    assert.match(first[1], /storeFile file\(System\.getenv\('HOME'\)/);
+    assert.match(first[1], /signingConfig signingConfigs\.debug/);
     assert.match(first[2], /rgcfaIncludeGoogle = true/);
     configureAndroidAuth(root);
     assert.deepEqual(first, [
