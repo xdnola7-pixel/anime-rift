@@ -48,7 +48,9 @@ los efectos. **No sustituyen** una prueba con dos equipos reales.
 
 1. Publicar `multiplayer/Dockerfile` en un hosting con WSS/WebSocket
    persistente (no una función serverless que corte conexiones).
-2. Configurar `FIREBASE_PROJECT_ID=anime-rift-c8684` en el servidor.
+2. Configurar `FIREBASE_PROJECT_ID=anime-rift-c8684` y
+   `RIFT_HOST=0.0.0.0` en el hosting. El valor `127.0.0.1` del ejemplo
+   es solo para pruebas locales y no acepta conexiones externas.
 3. Dar al servidor una identidad Google de servicio mediante credenciales
    de aplicación del entorno de hosting (ADC). No enviar ni subir a Git
    un JSON de cuenta de servicio.
