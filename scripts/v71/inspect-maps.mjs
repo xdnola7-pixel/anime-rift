@@ -47,3 +47,15 @@ for(let i=0;i<lines.length;i++){
     console.log(`${String(i+1).padStart(6,' ')}: ${line.slice(0,350)}`);
   }
 }
+console.log('\n=== COMBAT AND RINGOUT REFERENCES ===');
+for(let i=0;i<lines.length;i++){
+ const line=lines[i];if(line.length>1500)continue;
+ if(/(?:function|(?:let|const)\s+)\s*\w*(?:[Dd]ash|[Rr]ing[Oo]ut|[Rr]ift[Bb]reak|[Kk]nock|[Ll]aunch|[Hh]it|[Bb]last|[Ee]xplosion|[Vv]ictory|[Rr]espawn|[Rr]ecover|[Uu]pdate[Ff]ighter|[Uu]pdate[Pp]hysic|[Dd]raw[Ff]x)\w*\s*(?:\(|=)|\.dashCd|\.dashTime|\.airDash|\.jumps\b|RIFT BREAK|Rift Break|ringout|blastZone|stockCount/i.test(line)){
+   console.log(`${String(i+1).padStart(6,' ')}: ${line.slice(0,350)}`);
+ }
+}
+console.log('\n=== COMBAT ENGINE CONTEXT ===');
+for(const [start,end] of [[9152,9235],[9665,9780],[9800,9860],[10048,10120],[10168,10240],[10270,10335]]){
+ console.log(`\n--- LINES ${start}-${end} ---`);
+ for(let i=start-1;i<end;i++) if(lines[i]?.length<2000)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
+}
