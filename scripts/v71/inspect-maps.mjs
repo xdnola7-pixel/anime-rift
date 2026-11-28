@@ -79,3 +79,19 @@ for(const [start,end] of [[9201,9247],[9660,9715],[9770,9820],[9870,9932],[9933,
  console.log(`\n--- LINES ${start}-${end} ---`);
  for(let i=start-1;i<end;i++)if(lines[i]?.length<1700)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
 }
+
+console.log('\n=== MAIN PLAY MENU AND MODE SELECTOR ===');
+const menuHits=[];
+const menuRegex=/JUGAR|MODO[S]? DE JUEGO|VERSUS CPU|VS CPU|VS LOCAL|HISTORIA|MULTIJUGADOR|modeSelect|modeCard|screenMode|id=["'](?:main|mode|play|gameModes|vsCpu|menu)["']|function showScreen|function goScreen|function openMode/i;
+for(let i=0;i<lines.length;i++){
+ const line=lines[i];
+ if(line.length>4000)continue;
+ if(menuRegex.test(line))menuHits.push(i);
+}
+console.log('MENU HITS',menuHits.length);
+const seen=new Set();
+for(const hit of menuHits.slice(0,160))for(let i=Math.max(0,hit-3);i<=Math.min(lines.length-1,hit+8);i++){
+ if(seen.has(i)||lines[i].length>2500)continue;
+ seen.add(i);
+ console.log(`${String(i+1).padStart(6,' ')}: ${lines[i].slice(0,1250)}`);
+}
