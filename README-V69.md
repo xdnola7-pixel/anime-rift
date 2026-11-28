@@ -30,6 +30,8 @@ El script `scripts/v69/install.mjs` añade `v69/access.css`, `v69/config.js` y `
 
 La Action `Compilar Anime Rift V69` genera artefactos separados de la V68 al recibir cambios en `v69-cuentas`.
 
+**Importante:** el APK V69 usa un identificador de aplicación nuevo (`com.animerift.v69`) para poder instalarse **junto a V68** durante las pruebas, sin obligarte a desinstalar la versión que ya funciona ni borrar sus partidas locales. El progreso de ambas instalaciones todavía es independiente. Como la APK es de depuración, futuras compilaciones pueden necesitar una firma fija para actualizarse sobre sí mismas.
+
 ## Prototipo de salas
 
 Desde `multiplayer/`:
