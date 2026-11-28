@@ -152,3 +152,8 @@ if (choice === 'pc') {
   console.log('Optimización PC: ' + extractedRefs + ' referencias, ' + filenames.size + ' recursos offline.');
   console.log('HTML PC: ' + Math.round(htmlSize / 1048576) + ' MiB -> ' + (afterSize / 1048576).toFixed(1) + ' MiB.');
 }
+
+// V69: insertar el portal de acceso después de optimizar la V68 sin tocar su motor.
+const { installV69 } = await import('./v69/install.mjs');
+installV69({ index, platform: choice });
+console.log('Portal V69 instalado para ' + choice.toUpperCase());

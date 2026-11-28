@@ -3,7 +3,7 @@ const path = require('node:path');
 
 function createWindow() {
   const window = new BrowserWindow({
-    title: 'Anime Rift V68',
+    title: 'Anime Rift V69',
     width: 1280,
     height: 720,
     minWidth: 900,

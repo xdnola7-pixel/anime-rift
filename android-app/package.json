@@ -1,8 +1,8 @@
 {
-  "name": "anime-rift-v68-android",
-  "version": "68.0.0",
+  "name": "anime-rift-v69-android",
+  "version": "69.0.0",
   "private": true,
-  "description": "Anime Rift V68 - aplicación local para Android",
+  "description": "Anime Rift V69 - aplicación local para Android",
   "scripts": {
     "cap:add": "cap add android",
     "cap:sync": "cap sync android"
