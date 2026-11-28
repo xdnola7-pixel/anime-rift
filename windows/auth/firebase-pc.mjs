@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   initializeAuth, browserLocalPersistence, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, updateProfile, signOut, EmailAuthProvider,
-  linkWithCredential,
+  linkWithCredential, signInWithCredential, GoogleAuthProvider,
 } from 'firebase/auth';
 import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore/lite';
 import { firebasePublicConfig } from './firebase-public-config.mjs';
@@ -42,7 +42,15 @@ const api = {
   platform: 'windows',
 
   async signIn() {
-    throw new Error('En Windows inicia con usuario y contraseña. Si tu cuenta es Google, vincula una contraseña desde Android.');
+    if (typeof window.AnimeRiftDesktopOAuth?.google !== 'function') {
+      throw new Error('El puente de Google para Windows no está disponible.');
+    }
+    const result = await window.AnimeRiftDesktopOAuth.google();
+    if (!result || typeof result.idToken !== 'string') throw new Error('Google no devolvió una sesión válida.');
+    const credential = GoogleAuthProvider.credential(result.idToken);
+    const { user } = await signInWithCredential(auth, credential);
+    if (!user?.uid) throw new Error('Firebase no confirmó el inicio con Google.');
+    return { ...identity(user), provider: 'google' };
   },
 
   async getCurrentUser() {

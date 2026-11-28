@@ -7,7 +7,7 @@ Esta rama amplía el **kit V68** sin modificar los dos ZIP originales que ya fun
 - Pantalla de acceso manga/pixel-art con Kaien, tanto en APK como en EXE.
 - Invitado local para jugar sin internet y sin registro.
 - Cuentas con **usuario único y contraseña** en Android y Windows, mediante Firebase Authentication.
-- Perfil personalizable: nombre de usuario, apodo y foto de galería comprimida en privado.
+- Perfil personalizable: nombre de usuario, apodo y foto de galería comprimida en privado. El registro con contraseña se hace dentro de **Perfil → Cuenta**, no en la portada.
 - **Guardado en la nube compartido entre APK y EXE**: estadísticas, personajes, historia, colección y ajustes usando Cloud Firestore. Se mantiene una copia local.
 - Posibilidad de subir una partida o restaurarla manualmente. Ante conflictos no se sobreescribe progreso de forma silenciosa.
 - Google nativo en Android. Quienes vincularon contraseña a una cuenta Google pueden usar dicha contraseña en PC.
@@ -15,7 +15,7 @@ Esta rama amplía el **kit V68** sin modificar los dos ZIP originales que ya fun
 
 ## Limitaciones pendientes
 
-- **Google directo en Windows** requiere un flujo de OAuth con el navegador del sistema, aún no implementado; el botón está deshabilitado. Sí se puede crear una cuenta con usuario y contraseña directamente en Windows.
+- **Google Windows** usa OAuth Desktop con el navegador del sistema, PKCE y retorno local. Necesita registrar el cliente OAuth de escritorio y colocar su ID público en `windows/google-desktop-client.json` antes de compilar; no se distribuye un ID inventado.
 - Firebase Authentication (Correo/Contraseña) y Firestore con sus reglas necesitan estar activados en el proyecto. Ver [README-V69-ACCOUNTS.md](README-V69-ACCOUNTS.md).
 - La sincronización real entre dos dispositivos requiere una prueba manual tras configurar Firebase. Las pruebas automáticas validan los datos y la compilación.
 - El multijugador y las salas no están conectados con el combate.
@@ -64,7 +64,7 @@ Por defecto escucha solo en `127.0.0.1:8787`. Un cliente WebSocket puede enviar:
 Consulta [README-V69-ACCOUNTS.md](README-V69-ACCOUNTS.md) para preparar Firebase y probar el acceso con usuario, el perfil, las fotos y la nube.
 
 - Android usa Google nativo o usuario/contraseña.
-- Windows usa usuario/contraseña; Google directo todavía no está activado.
+- Windows usa usuario/contraseña y tiene preparado el inicio con Google externo (requiere configurar el ID OAuth de escritorio).
 - Ambos guardan en las mismas colecciones privadas y permiten retomar una partida con el mismo UID.
 - El EXE incluye solo configuración pública de Firebase, sin secretos de servicio ni contraseñas.
 - La V68 estable en main sigue intacta.

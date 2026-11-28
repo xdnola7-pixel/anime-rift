@@ -56,34 +56,42 @@
   color:#fff;padding:8px 10px;font:700 13px system-ui;}
 .ar-v69-account-linkpass button{min-height:37px;border:0;background:#ece9e3;color:#181a20;font:900 11px Impact,system-ui;cursor:pointer;}
 
-#ar-v69-access .ar-v69-password-access {margin-top:12px;position:relative;z-index:4;}
-#ar-v69-access .ar-v69-password-access [hidden] {display:none!important;}
-#ar-v69-access #ar-v69-login-toggle {margin-top:2px;background:#eeeae1;color:#131419;
-  border:2px solid #16171b;box-shadow:3px 3px 0 #a09b91;min-height:39px;}
-#ar-v69-access #ar-v69-login-toggle span {margin-left:auto;font-size:18px;}
-#ar-v69-access #ar-v69-password-form {margin-top:12px;padding:13px;background:#191c26;color:#f8f7ee;
-  box-shadow:4px 4px 0 #b9b6b0;border:2px solid #13141a;}
-#ar-v69-access .ar-v69-auth-tabs {display:flex;gap:7px;margin-bottom:10px;}
-#ar-v69-access .ar-v69-auth-tabs button {flex:1;min-height:35px;border:1px solid #83828c;
-  background:#2e303a;color:#ddd8d3;font-size:10px;}
-#ar-v69-access .ar-v69-auth-tabs button.selected {background:#f5f1e8;color:#121318;}
-#ar-v69-access #ar-v69-password-form label {font-size:10px;display:block;margin:10px 0 5px;color:#e2e0e3;}
-#ar-v69-access #ar-v69-password-form input {display:block;width:100%;height:35px;margin-top:6px;padding:6px 10px;
-  border:1px solid #9697a0;background:#0b0d12;color:#f8f8f6;outline:none;}
-#ar-v69-access #ar-v69-password-form input:focus {border-color:#fff;box-shadow:0 0 0 2px #aca5b5;}
-#ar-v69-access #ar-v69-password-form [data-auth-submit] {margin-top:13px;min-height:38px;
-  background:#f3f1e8;border:0;color:#15151b;}
-#ar-v69-access .ar-v69-auth-warning {margin:9px 0 0;font:500 10px/1.35 system-ui;color:#d0cdd4;}
-#ar-v69-access .ar-v69-entry {overflow-y:auto;}
 
+.ar-v69-account-panel [hidden] {display:none!important;}
+.ar-v69-account-auth {position:relative;z-index:1;margin-top:13px;padding:16px;
+  border:1px solid #e7e5dc;background:linear-gradient(135deg,#171921 0%,#292134 100%);
+  box-shadow:4px 4px 0 #08090c;}
+.ar-v69-auth-head span {font:italic 900 clamp(19px,2.8vw,30px) Impact,'Arial Black',sans-serif;
+  letter-spacing:.06em;color:#fff;}
+.ar-v69-auth-head p {font:550 11px/1.55 system-ui,sans-serif;color:#c8c4cf;margin:5px 0 14px;}
+.ar-v69-account-auth .ar-v69-auth-tabs {display:flex;gap:8px;margin:0 0 15px;}
+.ar-v69-account-auth .ar-v69-auth-tabs button {flex:1;min-height:40px;padding:7px;
+  border:1px solid #a7a2b1;background:#20222b;color:#f5f1ec;
+  font:900 11px Impact,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;}
+.ar-v69-account-auth .ar-v69-auth-tabs button.selected {background:#f7f4ea;color:#14151b;
+  box-shadow:3px 3px 0 #9d91bd;}
+.ar-v69-account-password-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.ar-v69-account-password-form label {font:900 10px monospace;letter-spacing:.08em;color:#d8d4df;}
+.ar-v69-account-password-form input {display:block;margin-top:7px;width:100%;min-height:42px;
+  padding:9px 11px;background:#0b0e14;border:1px solid #a29fae;color:#fff;
+  font:650 13px system-ui;outline:none;}
+.ar-v69-account-password-form input:focus {border-color:#e1b0ff;box-shadow:0 0 0 2px #a552ca5c;}
+.ar-v69-account-password-form [data-auth-submit] {grid-column:1/-1;min-height:44px;
+  background:#f5f1e7;color:#171821;border:0;cursor:pointer;
+  font:900 12px Impact,system-ui;letter-spacing:.1em;}
+.ar-v69-account-google {width:100%;margin:12px 0 10px;padding:11px 12px;min-height:43px;
+  color:#fff;background:#292d3a;border:1px solid #b3a2c8;
+  font:900 11px Impact,system-ui;letter-spacing:.09em;cursor:pointer;}
+.ar-v69-account-google span {float:right;color:#dca6ff;}
+.ar-v69-account-auth button:hover:not(:disabled) {filter:brightness(1.15);}
+.ar-v69-account-auth button:disabled {opacity:.45;}
+.ar-v69-account-auth small {display:block;margin-top:7px;line-height:1.5;}
 @media (max-width:720px) {
   .ar-v69-account-fields {grid-template-columns:1fr;}
   .ar-v69-account-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
   .ar-v69-account-photo {width:64px;height:64px;}
+  .ar-v69-account-password-form {grid-template-columns:1fr;}
 }
 @media (max-height:500px) {
   #ar-v69-access .ar-v69-panel-content {margin:0 auto;}
-  #ar-v69-access .ar-v69-password-access {margin-bottom:8px;}
-  #ar-v69-access #ar-v69-password-form {padding:9px;}
-  #ar-v69-access #ar-v69-password-form label {margin:6px 0 4px;}
 }

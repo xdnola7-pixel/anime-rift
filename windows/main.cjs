@@ -1,5 +1,20 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('node:path');
+const { googleDesktopLogin } = require('./google-oauth.cjs');
+const { clientId } = require('./google-desktop-client.json');
+let mainWindow = null;
+let googlePending = false;
+
+ipcMain.handle('animerift:google-sign-in', async event => {
+  if (!mainWindow || event.sender !== mainWindow.webContents ||
+      event.senderFrame !== mainWindow.webContents.mainFrame) {
+    throw new Error('Solicitud de acceso no autorizada.');
+  }
+  if (googlePending) throw new Error('Google ya está abriendo una sesión.');
+  googlePending = true;
+  try { return await googleDesktopLogin({ clientId, openExternal: url => shell.openExternal(url) }); }
+  finally { googlePending = false; }
+});
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -18,10 +33,13 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
       backgroundThrottling: false,
     },
   });
 
+  mainWindow = window;
+  window.on('closed', () => { if (mainWindow === window) mainWindow = null; });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith('file:')) event.preventDefault();

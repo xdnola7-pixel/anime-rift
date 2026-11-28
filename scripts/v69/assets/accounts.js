@@ -64,6 +64,9 @@
       root._boundIdentity = identity;
       root._boundProfile = profile;
     }
+    root.querySelector('[data-guest-only]').hidden = Boolean(active);
+    root.querySelector('[data-account-fields]').hidden = !active;
+    root.querySelector('[data-account-actions]').hidden = !active;
     root.querySelector('[data-account-name]').disabled = !active;
     root.querySelector('[data-account-handle]').disabled = !active;
     root.querySelectorAll('button[data-requires-account]').forEach(button => { button.disabled = !active || busy; });
@@ -227,10 +230,31 @@
         <span data-account-avatar-fallback>J</span>
       </div><div class="ar-v69-account-summary"><strong data-account-label>Invitado local</strong>
         <p id="ar-v69-account-status" role="status">Guardado local</p></div></div>
-      <div class="ar-v69-account-fields"><label>USUARIO ÚNICO
+
+      <section class="ar-v69-account-auth" data-guest-only>
+        <div class="ar-v69-auth-head"><span>VINCULA TU IDENTIDAD</span>
+          <p>Crea tu cuenta aquí dentro del juego o entra a la que ya tienes.</p></div>
+        <div class="ar-v69-auth-tabs">
+          <button type="button" data-auth-mode="login" class="selected">YA TENGO CUENTA</button>
+          <button type="button" data-auth-mode="register">CREAR USUARIO</button>
+        </div>
+        <form class="ar-v69-account-password-form">
+          <label>USUARIO ÚNICO <input name="username" minlength="3" maxlength="16" required
+            autocomplete="username" placeholder="tu_usuario"></label>
+          <label>CONTRASEÑA <input name="password" type="password" minlength="8" maxlength="72" required
+            autocomplete="current-password" placeholder="Mínimo 8 caracteres"></label>
+          <label data-auth-confirm hidden>CONFIRMA LA CONTRASEÑA
+            <input name="confirm" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+          <button type="submit" data-auth-submit>ENTRAR CON USUARIO</button>
+        </form>
+        <button type="button" class="ar-v69-account-google" data-account-google>CONTINUAR CON GOOGLE <span>↗</span></button>
+        <small>La contraseña se gestiona con Firebase; no se guarda en el juego.
+          Sin un correo real no hay recuperación automática de contraseña.</small>
+      </section>
+      <div class="ar-v69-account-fields" data-account-fields><label>USUARIO ÚNICO
           <input data-account-handle maxlength="16" autocomplete="off" placeholder="usuario_unico"></label>
         <label>NOMBRE VISIBLE <input data-account-name maxlength="20" placeholder="Tu apodo"></label></div>
-      <div class="ar-v69-account-actions">
+      <div class="ar-v69-account-actions" data-account-actions>
         <button data-requires-account data-account-action="profile">GUARDAR PERFIL</button>
         <button data-requires-account data-account-action="avatar">FOTO DE GALERÍA</button>
         <button data-requires-account data-account-action="upload">SUBIR PARTIDA</button>
@@ -273,6 +297,53 @@
       } catch (error) { message(safeError(error)); }
       finally { busy = false; updatePanel(); }
     });
+
+    const authSection = panel.querySelector('[data-guest-only]');
+    const accountForm = panel.querySelector('.ar-v69-account-password-form');
+    let authMode = 'login';
+    authSection.querySelectorAll('[data-auth-mode]').forEach(button => {
+      button.addEventListener('click', () => {
+        authMode = button.dataset.authMode;
+        authSection.querySelectorAll('[data-auth-mode]').forEach(tab =>
+          tab.classList.toggle('selected', tab === button));
+        accountForm.querySelector('[data-auth-confirm]').hidden = authMode !== 'register';
+        accountForm.elements.confirm.required = authMode === 'register';
+        accountForm.elements.password.autocomplete =
+          authMode === 'register' ? 'new-password' : 'current-password';
+        accountForm.querySelector('[data-auth-submit]').textContent =
+          authMode === 'register' ? 'CREAR CUENTA' : 'INICIAR SESIÓN';
+      });
+    });
+    accountForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy) return;
+      const username = accountForm.elements.username.value.trim().toLowerCase();
+      const password = accountForm.elements.password.value;
+      if (authMode === 'register' && password !== accountForm.elements.confirm.value) {
+        message('Las contraseñas no coinciden.'); return;
+      }
+      busy = true; message('Conectando con Firebase…'); updatePanel();
+      try {
+        if (!native()?.signInPassword) throw new Error('Servicio de cuentas no disponible.');
+        const user = authMode === 'register' ? await native().register(username, password) :
+          await native().signInPassword(username, password);
+        accountForm.elements.password.value = '';
+        accountForm.elements.confirm.value = '';
+        window.AnimeRiftV69?.acceptIdentity(user);
+      } catch (error) { message(safeError(error)); }
+      finally { busy = false; updatePanel(); }
+    });
+    authSection.querySelector('[data-account-google]').addEventListener('click', async () => {
+      if (busy) return;
+      busy = true; message('Abriendo Google en tu navegador…'); updatePanel();
+      try {
+        if (!native()?.signIn) throw new Error('Google no está disponible.');
+        const user = await native().signIn();
+        window.AnimeRiftV69?.acceptIdentity(user);
+      } catch (error) { message(safeError(error)); }
+      finally { busy = false; updatePanel(); }
+    });
+
     panel.querySelector('[data-account-picker]').addEventListener('change', async event => {
       const file = event.target.files?.[0];
       if (!file || !identity) return;
@@ -308,72 +379,7 @@
     container.appendChild(makePanel()); updatePanel();
   }
 
-  function loginForm() {
-    const access = $('#ar-v69-access');
-    const google = $('#ar-v69-google-button');
-    if (!access || !google || $('#ar-v69-login-toggle')) return;
-    const holder = document.createElement('div'); holder.className = 'ar-v69-password-access';
-    holder.innerHTML = `
-      <button id="ar-v69-login-toggle" type="button">USUARIO Y CONTRASEÑA <span>＋</span></button>
-      <form id="ar-v69-password-form" hidden>
-        <div class="ar-v69-auth-tabs"><button type="button" data-auth-mode="login" class="selected">ENTRAR</button>
-          <button type="button" data-auth-mode="register">CREAR CUENTA</button></div>
-        <label>USUARIO ÚNICO <input name="username" minlength="3" maxlength="16" required autocomplete="username"
-          placeholder="tu_usuario"></label>
-        <label>CONTRASEÑA <input name="password" type="password" minlength="8" maxlength="72" required
-          autocomplete="current-password" placeholder="Mínimo 8 caracteres"></label>
-        <label data-auth-confirm hidden>REPITE LA CONTRASEÑA
-          <input name="confirm" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
-        <button type="submit" data-auth-submit>ENTRAR CON USUARIO</button>
-        <p class="ar-v69-auth-warning">Las cuentas solo de usuario no tienen recuperación automática de contraseña.
-          Usa una clave que puedas recordar o entra con Google.</p>
-      </form>`;
-    google.after(holder);
-    const form = holder.querySelector('form');
-    let mode = 'login';
-    holder.querySelector('#ar-v69-login-toggle').onclick = () => { form.hidden = !form.hidden; };
-    holder.querySelectorAll('[data-auth-mode]').forEach(btn => btn.onclick = () => {
-      mode = btn.dataset.authMode;
-      holder.querySelectorAll('[data-auth-mode]').forEach(node => node.classList.toggle('selected', node === btn));
-      form.querySelector('[data-auth-confirm]').hidden = mode !== 'register';
-      form.elements.confirm.required = mode === 'register';
-      form.elements.password.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
-      form.querySelector('[data-auth-submit]').textContent = mode === 'register' ? 'CREAR MI CUENTA' : 'ENTRAR CON USUARIO';
-    });
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const handle = form.elements.username.value.trim().toLowerCase();
-      const password = form.elements.password.value;
-      if (mode === 'register' && password !== form.elements.confirm.value) {
-        $('#ar-v69-notice').hidden = false;
-        $('#ar-v69-notice').textContent = 'Las contraseñas no coinciden.'; return;
-      }
-      const submit = form.querySelector('[data-auth-submit]'); submit.disabled = true;
-      const notice = $('#ar-v69-notice'); notice.hidden = false; notice.textContent = 'Comprobando tu cuenta…';
-      try {
-        if (!native()?.signInPassword) throw new Error('Las cuentas con contraseña están disponibles en Android.');
-        const user = mode === 'register' ? await native().register(handle, password) :
-          await native().signInPassword(handle, password);
-        form.elements.password.value = '';
-        form.elements.confirm.value = '';
-        window.AnimeRiftV69?.acceptIdentity(user);
-      } catch (error) { notice.textContent = safeError(error); }
-      finally { submit.disabled = false; }
-    });
-  }
-
   function initialize() {
-    loginForm();
-    if (native()?.platform === 'windows') {
-      const google = $('#ar-v69-google-button');
-      if (google) {
-        google.disabled = true;
-        const label = google.querySelector('span:nth-child(2)');
-        if (label) label.textContent = 'GOOGLE · SOLO EN ANDROID';
-      }
-      const note = $('#ar-v69-cloud-note');
-      if (note) note.textContent = 'Windows: entra o crea una cuenta con usuario y contraseña. Las partidas se sincronizan con Firebase.';
-    }
     if (typeof renderProfileScreen === 'function') {
       const original = renderProfileScreen;
       renderProfileScreen = function(...args) {

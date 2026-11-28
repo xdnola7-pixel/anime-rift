@@ -21,11 +21,12 @@ con usuario y contraseña. **El multijugador no está habilitado**.
 - Una partida guardada en Android puede restaurarse en Windows y viceversa
   entrando con el mismo usuario. No se mezclan dos partidas a la vez.
 
-**Google en Windows:** el inicio de sesión directo con Google aún no está
-habilitado. Electron no debe abrir OAuth de Google en una ventana incrustada.
-Para entrar desde Windows con una cuenta creada mediante Google, vincula una
-contraseña a su usuario desde el perfil Android, o crea directamente una
-cuenta con usuario y contraseña desde Windows.
+**Google en Windows:** se implementó el flujo OAuth Desktop con el navegador
+predeterminado, retorno local y PKCE. Antes de usarlo debes registrar un
+cliente OAuth de tipo **Aplicación de escritorio** en Google Cloud Console,
+y poner su **ID público** en `windows/google-desktop-client.json`. Nunca
+incluyas el secreto. La app de prueba trae el ID en blanco hasta configurarlo.
+El botón de Google no usa una ventana incrustada del juego.
 
 ## Configuración imprescindible en Firebase Console
 
@@ -41,6 +42,25 @@ Proyecto: `anime-rift-c8684` · App Android: `com.animerift.v69`.
    eliminar las existentes.
 4. Abrir la APK o el EXE nuevo con conexión, iniciar sesión y entrar a **Perfil**.
    Comprobar que aparezca «Guardado en la nube ✓» después de jugar.
+
+### Acceso dentro del juego
+
+El portal inicial conserva Google e invitado, sin formularios de contraseña.
+La creación de usuario y el inicio con contraseña están en **Perfil → Cuenta**.
+Desde ahí también se cambia la foto y se controla la sincronización.
+
+### Preparar Google para el EXE
+
+1. Google Cloud Console → APIs y servicios → Credenciales → Crear credenciales.
+2. Seleccionar **ID de cliente OAuth → Aplicación de escritorio**, en el
+   proyecto Firebase `anime-rift-c8684`.
+3. Copiar **solo el ID de cliente** (termina en `.apps.googleusercontent.com`).
+4. Colocar ese ID en `windows/google-desktop-client.json` y recompilar Windows.
+5. Si la pantalla OAuth está en pruebas, agregar tu cuenta a los usuarios
+   de prueba y verificar que Google siga habilitado en Firebase Auth.
+
+Windows abrirá tu navegador normal y recibirá el resultado en una dirección
+local temporal (`127.0.0.1`). El ID de cliente no es una contraseña.
 
 ### Usuarios únicos
 

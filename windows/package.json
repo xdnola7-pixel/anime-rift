@@ -23,6 +23,9 @@
     },
     "files": [
       "main.cjs",
+      "google-desktop-client.json",
+      "google-oauth.cjs",
+      "preload.cjs",
       "branding/kaien.ico",
       "game/**/*"
     ],

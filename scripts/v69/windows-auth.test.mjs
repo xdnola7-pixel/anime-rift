@@ -18,7 +18,7 @@ function desktop() {
   const auth = { currentUser: null, authStateReady: async () => {} };
   let nextUid = 0;
   const context = {
-    window: {}, firebasePublicConfig: { apiKey: 'public-test', projectId: 'test' },
+    window: { AnimeRiftDesktopOAuth: { google: async () => ({ idToken: 'google-id-token' }) } }, firebasePublicConfig: { apiKey: 'public-test', projectId: 'test' },
     initializeApp: () => ({}), initializeAuth: () => auth, browserLocalPersistence: {},
     getFirestore: () => ({}),
     createUserWithEmailAndPassword: async (_, email, password) => {
@@ -34,6 +34,13 @@ function desktop() {
     updateProfile: async (user, data) => Object.assign(user, data),
     signOut: async () => { auth.currentUser = null; },
     EmailAuthProvider: { credential: () => ({}) }, linkWithCredential: async () => {},
+    GoogleAuthProvider: { credential: idToken => ({ idToken }) },
+    signInWithCredential: async (_, credential) => {
+      if (credential.idToken !== 'google-id-token') throw new Error('bad google token');
+      const user = { uid: 'same-google-uid-as-android', email: 'player@gmail.com', displayName: 'Daniel' };
+      auth.currentUser = user;
+      return { user };
+    },
     doc: (_, collection, id) => collection + '/' + id,
     setDoc: async (ref, data, opts) => {
       const old = docs.get(ref);
@@ -91,8 +98,10 @@ test('Windows cloud saves use the same UID and document schema as Android', asyn
   assert.equal(docs.get('v69Saves/' + second.id), undefined);
 });
 
-test('Google is not falsely presented as supported in embedded Windows', async () => {
+test('Windows Google sign-in exchanges the external browser ID token for the Firebase UID', async () => {
   const { api } = desktop();
   assert.equal(api.platform, 'windows');
-  await assert.rejects(() => api.signIn(), /usuario y contraseña/);
+  const signedIn = await api.signIn();
+  assert.equal(signedIn.id, 'same-google-uid-as-android');
+  assert.equal(signedIn.provider, 'google');
 });
