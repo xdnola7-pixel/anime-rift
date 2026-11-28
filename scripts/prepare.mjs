@@ -95,9 +95,20 @@ if (choice === 'cel') {
       /data:(?:image|audio|font)\/[\w.+-]+;base64,/.test(optimizedHtml)) {
     throw new Error('No se pudieron extraer todos los recursos móviles.');
   }
-  writeFileSync(index, optimizedHtml);
-  const afterSize = Buffer.byteLength(optimizedHtml);
+  // Ajustes exclusivos del APK: menús desplazables en pantallas horizontales
+  // pequeñas, sin modificar ni el juego original ni la compilación de PC.
+  const mobileCss = path.join(root, 'scripts', 'android-mobile.css');
+  if (!existsSync(mobileCss)) throw new Error('Falta scripts/android-mobile.css');
+  copyFileSync(mobileCss, path.join(config.destination, 'mobile-layout.css'));
+  const htmlWithMobileLayout = optimizedHtml.replace(
+    '</head>',
+    '<link rel="stylesheet" href="mobile-layout.css">\n</head>',
+  );
+  if (htmlWithMobileLayout === optimizedHtml) throw new Error('No se pudo incluir el diseño móvil.');
+  writeFileSync(index, htmlWithMobileLayout);
+  const afterSize = Buffer.byteLength(htmlWithMobileLayout);
   if (afterSize > 4_000_000) throw new Error('El HTML móvil sigue siendo demasiado grande.');
   console.log('Optimización móvil: ' + extractedRefs + ' referencias, ' + filenames.size + ' recursos offline.');
   console.log('HTML móvil: ' + Math.round(htmlSize / 1048576) + ' MiB -> ' + (afterSize / 1048576).toFixed(1) + ' MiB.');
+  console.log('Interfaz móvil: navegación táctil y scroll de menús incluidos.');
 }
