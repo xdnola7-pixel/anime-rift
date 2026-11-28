@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('./online.js',import.meta.url),'utf8');
 
 function setup({host=true,count=5}={}) {
-  const handlers=new Map(),sent=[],graphics=[];
+  const handlers=new Map(),sent=[],graphics=[],effects=[];
   let nextFrame=()=>{};
   const canvas=new Proxy({}, {get(obj,key){return obj[key]||(()=>{});}});
   const element=()=>({hidden:false,addEventListener(){},remove(){},
@@ -21,6 +21,10 @@ function setup({host=true,count=5}={}) {
       sendInput:p=>sent.push({type:'input',payload:p}),
       sendState:p=>sent.push({type:'state',payload:p}),
       close(){},leave:()=>sent.push({type:'leave'}),open(){},
+    },
+    AnimeRiftV71Impact:{
+      showRiftBreak:f=>effects.push({type:'rift',x:f.x}),
+      showKnockout:f=>effects.push({type:'ko',x:f.x}),
     },
   };
   const ctx=vm.createContext({
@@ -69,7 +73,7 @@ function setup({host=true,count=5}={}) {
   vm.runInContext(source,ctx);
   const fire=(name,detail)=>handlers.get(name)?.({detail});
   const tick=now=>nextFrame(now);
-  return {ctx,room,self,sent,graphics,fire,tick};
+  return {ctx,room,self,sent,graphics,effects,fire,tick};
 }
 
 test('a five-player Firebase room enters actual free-for-all simulation',()=>{
@@ -132,6 +136,17 @@ test('non-host snapshots are rejected and cannot overwrite other fighters',()=>{
   env.fire('animerift:multiplayer-relay',{from:'player-2',kind:'state',
     payload:{m:'test-match',s:0,f:[packed,packed,packed]}});
   assert.equal(vm.runInContext('p.x',env.ctx),720);
+});
+
+test('peers render the Rift Break and KO explosions from host state',()=>{
+  const env=setup({host:false,count:2});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  const codec=vm.runInContext('window.AnimeRiftV71Online',env.ctx);
+  const one=codec.pack({x:920,y:400,vx:0,vy:0,hp:0,pct:130,face:1,grounded:false,launch:.7,energy:0});
+  const two=codec.pack({x:1150,y:500,vx:0,vy:0,hp:360,pct:0,face:-1,grounded:true,energy:30});
+  env.fire('animerift:multiplayer-relay',{from:'player-0',kind:'state',
+    payload:{m:'test-match',s:1,f:[one,two]}});
+  assert.deepEqual(env.effects.map(x=>x.type),['ko','rift']);
 });
 
 test('incoming network positions are finite and bad packets are rejected',()=>{

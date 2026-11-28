@@ -162,9 +162,11 @@
       if(oldHp>actor.unit.hp+2) {
         try {playSfx('hit');}catch(_){}
       }
+      if(oldHp>0&&actor.unit.hp<=0){
+        try{window.AnimeRiftV71Impact?.showKnockout?.(actor.unit);}catch(_){}
+      }
       if(actor.unit.launch>.35 && oldLaunch<.15) {
-        try {addRing(actor.unit.x,actor.unit.y-65,'#ffe3a0',20,210,.45);
-          burst(actor.unit.x,actor.unit.y-70,'#ffffff',24,440,'star');}catch(_){}
+        try{window.AnimeRiftV71Impact?.showRiftBreak?.(actor.unit);}catch(_){}
       }
     }
     if(payload.w!==undefined && payload.w!==null)endRound(String(payload.w));

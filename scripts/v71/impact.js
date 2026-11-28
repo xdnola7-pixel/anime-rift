@@ -229,5 +229,11 @@
     return result;
   };
 
-  window.AnimeRiftV71Impact=Object.freeze({version:71,recoveryDashes:MAX_RECOVERIES});
+  window.AnimeRiftV71Impact=Object.freeze({
+    version:71,recoveryDashes:MAX_RECOVERIES,
+    // Remote peers can show the same explosion using authoritative snapshots.
+    // This is visual only and never changes health or knockback on their PC.
+    showRiftBreak: f=>{if(f)explosion(f.x,f.y-68,f.r?.col);},
+    showKnockout: f=>{if(f)explosion(f.x,f.y-68,f.r?.col,true);},
+  });
 })();
