@@ -2,6 +2,13 @@ name: Compilar Anime Rift V68
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/compilar-v68.yml'
+      - 'scripts/**'
+      - 'windows/**'
+      - 'android-app/**'
 
 permissions:
   contents: read
