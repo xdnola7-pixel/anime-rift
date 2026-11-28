@@ -6,7 +6,9 @@ const firebase = FirebaseAuthentication;
 
 window.AnimeRiftGoogleNative = Object.freeze({
   async signIn() {
-    const result = await firebase.signInWithGoogle({ useCredentialManager: true });
+    // Some Android devices reject the Credential Manager flow before Firebase is reached.
+    // Use the supported Google Sign-In SDK path while preserving native Firebase auth.
+    const result = await firebase.signInWithGoogle({ useCredentialManager: false });
     const user = result?.user;
     if (!user || typeof user.uid !== 'string' || !user.uid) {
       throw new Error('Google no devolvió una cuenta autenticada.');

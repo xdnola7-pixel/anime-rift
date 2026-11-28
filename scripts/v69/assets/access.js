@@ -93,9 +93,25 @@
       }));
       screen.hidden = true;
     } catch (error) {
-      const canceled = /cancel|cancelad|dismiss/i.test(String(error?.message || error));
-      message(canceled ? 'Inicio de sesión cancelado.' :
-        'Google no pudo iniciar sesión. Comprueba la conexión y la huella SHA-1 del APK en Firebase.');
+      const detail = String(error?.message || error || '');
+      const code = String(error?.code || '').replace(/[^a-zA-Z0-9_/-]/g, '').slice(0, 40);
+      const diagnostic = code ? ' [' + code + ']' :
+        /(?:^|\\D)(10|12500|12501)(?:\\D|$)/.test(detail) ? ' [Google 10/125xx]' : '';
+      const canceled = /cancel|cancelad|dismiss|dismissed/i.test(detail);
+      if (canceled) {
+        message('Inicio de sesión cancelado.');
+      } else if (/network|conexión|connection|unreachable|timeout/i.test(detail)) {
+        message('No hay conexión con Google' + diagnostic + '. Revisa el internet y vuelve a intentar.');
+      } else if (/no credentials|no credential|no account/i.test(detail)) {
+        message('Google no encontró una cuenta disponible' + diagnostic + '. Revisa las cuentas de tu celular.');
+      } else {
+        const safeDetail = detail
+          .replace(/https?:\\/\\/\\S+/gi, '[enlace]')
+          .replace(/[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}/gi, '[correo]')
+          .replace(/[^a-zA-Z0-9ÁÉÍÓÚÜÑáéíóúüñ .:_/-]/g, ' ')
+          .replace(/\\s+/g, ' ').trim().slice(0, 100);
+        message('Error de Google' + diagnostic + (safeDetail ? ': ' + safeDetail : '') + '. Envíame una captura.');
+      }
     } finally {
       googlePending = false;
       button.disabled = false;
