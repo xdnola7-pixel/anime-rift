@@ -1,0 +1,142 @@
+name: Compilar Anime Rift V70 (avance)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v70-combate-progresion]
+    paths:
+      - '.github/workflows/compilar-v70.yml'
+      - 'scripts/**'
+      - 'windows/**'
+      - 'android-app/**'
+      - 'multiplayer/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Pruebas de V69 + V70
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar lógica de salas y acceso
+        run: node --test scripts/v69/install.test.mjs scripts/v69/setup-android-auth.test.mjs scripts/v69/native-google.test.mjs scripts/v69/accounts.test.mjs scripts/v69/windows-auth.test.mjs scripts/v69/account-layout.test.mjs windows/google-oauth.test.cjs scripts/v69/verify-apk-signature.test.mjs multiplayer/test/rooms.test.mjs scripts/v70/v70.test.mjs
+
+  windows:
+    needs: test
+    name: Windows EXE portable V70
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recuperar fuentes privadas V68 PC
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force -Path sources | Out-Null
+          gh release download v68-fuentes --pattern 'Anime_Rift_V68_PC_Jukebox_PRUEBA.zip' --dir sources --clobber
+      - name: Preparar juego V70 PC
+        run: node scripts/prepare.mjs pc
+      - name: Verificar integración V70 en PC
+        run: node scripts/v70/verify-build.mjs windows/game/index.html
+      - name: Instalar empaquetador
+        working-directory: windows
+        run: npm install --no-audit --no-fund
+      - name: Empaquetar cuentas Firebase para Windows
+        working-directory: windows
+        run: npm run build:auth
+      - name: Verificar OAuth público sin credenciales empaquetadas
+        shell: pwsh
+        run: |
+          $config = Get-Content 'windows/google-desktop-client.json' -Raw | ConvertFrom-Json
+          if ($config.clientId -notmatch '^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$') { throw 'ID público OAuth no válido' }
+          if ($null -ne $config.clientSecret) { throw 'Nunca distribuir client_secret en el EXE' }
+      - name: Compilar V70 Windows
+        working-directory: windows
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anime-Rift-V70-Windows-EXE
+          path: windows/dist/Anime_Rift_V70_Windows.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    needs: test
+    name: Android APK de prueba V70
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Instalar Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Mantener firma de depuración entre compilaciones
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: anime-rift-v69-debug-signing-v1
+      - name: Preparar firma de depuración y mostrar SHA-1
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Android Debug,O=Anime Rift,C=CO' -noprompt
+          fi
+          echo '### SHA-1 para Firebase (APK de prueba)' >> "$GITHUB_STEP_SUMMARY"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | sed -n 's/^.*SHA1: /SHA-1: /p' | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Recuperar fuentes privadas V68 CEL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sources
+          gh release download v68-fuentes --pattern 'Anime_Rift_V68_CEL_Jukebox_PRUEBA.zip' --dir sources --clobber
+      - name: Preparar juego V70 Android
+        run: node scripts/prepare.mjs cel
+      - name: Verificar integración V70 en Android
+        run: node scripts/v70/verify-build.mjs android-app/www/index.html
+      - name: Instalar Capacitor
+        working-directory: android-app
+        run: npm install --no-audit --no-fund
+      - name: Empaquetar acceso nativo de Google
+        working-directory: android-app
+        run: npm run build:auth
+      - name: Generar proyecto Android
+        working-directory: android-app
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Aplicar icono de Kaien y modo horizontal
+        run: node scripts/brand-android.mjs
+      - name: Configurar Firebase nativo en Android
+        run: node scripts/v69/setup-android-auth.mjs
+      - name: Compilar APK de prueba
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Verificar firma real del APK contra Firebase
+        run: node scripts/v69/verify-apk-signature.mjs
+      - name: Etiquetar el APK V70
+        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk android-app/android/app/build/outputs/apk/debug/Anime_Rift_V70_Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anime-Rift-V70-Android-APK
+          path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V70_Android.apk
+          if-no-files-found: error
+          retention-days: 14

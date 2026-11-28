@@ -156,4 +156,9 @@ if (choice === 'pc') {
 // V69: insertar el portal de acceso después de optimizar la V68 sin tocar su motor.
 const { installV69 } = await import('./v69/install.mjs');
 installV69({ index, platform: choice });
+
+// V70 se incorpora al mismo paquete HTML del EXE y del APK, conservando V69.
+const { installV70 } = await import('./v70/install.mjs');
+installV70({ index, platform: choice });
 console.log('Portal V69 instalado para ' + choice.toUpperCase());
+
