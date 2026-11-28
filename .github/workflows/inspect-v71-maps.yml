@@ -1,0 +1,31 @@
+name: Diagnosticar motor de mapas V71
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v71-multijugador]
+    paths:
+      - '.github/workflows/inspect-v71-maps.yml'
+      - 'scripts/v71/inspect-maps.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recuperar fuentes originales de PC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sources
+          gh release download v68-fuentes --pattern 'Anime_Rift_V68_PC_Jukebox_PRUEBA.zip' --dir sources --clobber
+      - name: Preparar motor V71 de PC
+        run: node scripts/prepare.mjs pc
+      - name: Inspect map and platform declarations
+        run: node scripts/v71/inspect-maps.mjs windows/game/index.html
