@@ -364,6 +364,16 @@
 
   function initialize() {
     loginForm();
+    if (native()?.platform === 'windows') {
+      const google = $('#ar-v69-google-button');
+      if (google) {
+        google.disabled = true;
+        const label = google.querySelector('span:nth-child(2)');
+        if (label) label.textContent = 'GOOGLE · SOLO EN ANDROID';
+      }
+      const note = $('#ar-v69-cloud-note');
+      if (note) note.textContent = 'Windows: entra o crea una cuenta con usuario y contraseña. Las partidas se sincronizan con Firebase.';
+    }
     if (typeof renderProfileScreen === 'function') {
       const original = renderProfileScreen;
       renderProfileScreen = function(...args) {

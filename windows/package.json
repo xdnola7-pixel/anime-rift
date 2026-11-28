@@ -6,11 +6,13 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64"
+    "dist": "electron-builder --win portable --x64",
+    "build:auth": "node ../scripts/v69/build-windows-auth.mjs && esbuild auth/firebase-pc.mjs --bundle --platform=browser --format=iife --minify --outfile=game/v69/firebase-pc.js"
   },
   "devDependencies": {
     "electron": "^38.0.0",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.25.0"
   },
   "build": {
     "appId": "com.animerift.v69",
@@ -31,5 +33,8 @@
     "portable": {
       "artifactName": "Anime_Rift_V69_Windows.exe"
     }
+  },
+  "dependencies": {
+    "firebase": "^12.0.0"
   }
 }

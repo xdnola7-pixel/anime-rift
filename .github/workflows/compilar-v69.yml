@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: '22'
       - name: Verificar lógica de salas y acceso
-        run: node --test scripts/v69/install.test.mjs scripts/v69/setup-android-auth.test.mjs scripts/v69/native-google.test.mjs scripts/v69/accounts.test.mjs scripts/v69/verify-apk-signature.test.mjs multiplayer/test/rooms.test.mjs
+        run: node --test scripts/v69/install.test.mjs scripts/v69/setup-android-auth.test.mjs scripts/v69/native-google.test.mjs scripts/v69/accounts.test.mjs scripts/v69/windows-auth.test.mjs scripts/v69/verify-apk-signature.test.mjs multiplayer/test/rooms.test.mjs
 
   windows:
     needs: test
@@ -47,6 +47,9 @@ jobs:
       - name: Instalar empaquetador
         working-directory: windows
         run: npm install --no-audit --no-fund
+      - name: Empaquetar cuentas Firebase para Windows
+        working-directory: windows
+        run: npm run build:auth
       - name: Compilar V69 Windows
         working-directory: windows
         run: npm run dist

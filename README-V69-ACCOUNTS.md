@@ -1,12 +1,14 @@
-# Anime Rift V69 — cuentas y guardado en la nube (Android)
+# Anime Rift V69 — cuentas y guardado en la nube (Android y Windows)
 
-La versión de Android integra Firebase Authentication y Cloud Firestore mediante
-SDK nativo. Windows conserva el modo invitado por ahora; **no se ha habilitado
-el multijugador**.
+Android usa Firebase Authentication y Cloud Firestore mediante SDK nativo.
+Windows usa los SDK web de Firebase desde Electron, en una ventana aislada
+sin acceso a Node. Ambos comparten las mismas colecciones y la misma cuenta
+con usuario y contraseña. **El multijugador no está habilitado**.
 
 ## Lo que hay en esta compilación
 
-- Acceso Google ya existente, además de usuario único + contraseña de 8–72 caracteres.
+- Acceso Google en Android, además de usuario único + contraseña de 8–72
+  caracteres en Android y Windows.
 - Enlace opcional de contraseña a la misma cuenta Google, desde el perfil.
 - Perfil privado por UID: usuario único, apodo y fotografía de galería, reducida a
   JPEG de 128 px y guardada como texto comprimido en Firestore.
@@ -15,7 +17,15 @@ el multijugador**.
 - Sincronización después de cambios, y acciones de subir/restaurar desde Perfil.
 - Si el celular contiene progreso y Firebase tiene otro guardado, el usuario
   **elige** qué versión usar. Antes de restaurar se deja una copia local.
-- Al abrir la APK se puede reanudar la sesión nativa de Firebase.
+- Al abrir la APK o el EXE se puede reanudar la sesión de Firebase del dispositivo.
+- Una partida guardada en Android puede restaurarse en Windows y viceversa
+  entrando con el mismo usuario. No se mezclan dos partidas a la vez.
+
+**Google en Windows:** el inicio de sesión directo con Google aún no está
+habilitado. Electron no debe abrir OAuth de Google en una ventana incrustada.
+Para entrar desde Windows con una cuenta creada mediante Google, vincula una
+contraseña a su usuario desde el perfil Android, o crea directamente una
+cuenta con usuario y contraseña desde Windows.
 
 ## Configuración imprescindible en Firebase Console
 
@@ -29,7 +39,7 @@ Proyecto: `anime-rift-c8684` · App Android: `com.animerift.v69`.
    [`firebase/firestore.rules`](firebase/firestore.rules) y pulsar **Publicar**.
    Si el proyecto ya tiene reglas para otras aplicaciones, combinarlas sin
    eliminar las existentes.
-4. Abrir la APK nueva con conexión, iniciar sesión y entrar a **Perfil**.
+4. Abrir la APK o el EXE nuevo con conexión, iniciar sesión y entrar a **Perfil**.
    Comprobar que aparezca «Guardado en la nube ✓» después de jugar.
 
 ### Usuarios únicos
@@ -46,6 +56,14 @@ real al que enviar la recuperación automática. Recomendamos vincularlas a una
 cuenta Google cuando el flujo de vinculación esté disponible. En esta versión
 se puede vincular contraseña a una cuenta que ya tiene Google, pero no se
 puede vincular Google a una cuenta creada únicamente con contraseña.
+
+### Windows y configuración pública
+
+El EXE empaqueta solamente `apiKey`, `projectId` y `authDomain` públicos
+obtenidos del `google-services.json` ya integrado. No empaqueta credenciales
+privadas, contraseñas ni acceso administrador. Si la API key del proyecto tiene
+una restricción de uso exclusivamente Android, el inicio en Windows requerirá
+una clave de aplicación web del mismo Firebase (sin modificar las reglas).
 
 ### Fotos y costos
 
@@ -65,7 +83,7 @@ y se incluyen en el documento privado del perfil, con límite de 48 KB.
 
 ## Estado de implementación
 
-La APK necesita verificación manual en un celular real: registro usuario/
-contraseña, sesión Google, reglas Firestore, fotografía de galería, cerrar/reabrir
-y recuperar progreso en otro dispositivo. La compilación y las pruebas no
-equivalen a haber comprobado estos casos en teléfonos.
+La APK necesita verificación manual en un celular real y el EXE en Windows:
+registro, sesión Google (Android), inicio con usuario (ambos), reglas Firestore,
+galería, cerrar/reabrir y recuperar progreso entre teléfono y PC. Compilar y
+pasar pruebas no equivale a haber verificado la nube con Firebase real.
