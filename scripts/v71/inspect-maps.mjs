@@ -64,3 +64,13 @@ for(const [start,end] of [[9468,9605],[9779,9804],[9975,10052],[10455,10595],[14
  console.log(`\n--- LINES ${start}-${end} ---`);
  for(let i=start-1;i<end;i++)if(lines[i]?.length<2500)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
 }
+console.log('\n=== ONLINE RENDER INTEGRATION ===');
+for(let i=0;i<lines.length;i++){
+ const line=lines[i];if(line.length>1600)continue;
+ if(/(?:function|(?:let|const))\s+(?:draw|drawFighter|renderFighter|drawParticles|drawRings|drawProjectile|drawHUD|startCombat|stopCombat|attack|resolve|drawArena|renderStageSnapshot)\s*(?:\(|=)|drawFighter\(|drawWorldDecor\(|function loop\(/.test(line))
+   console.log(`${String(i+1).padStart(6,' ')}: ${line.slice(0,350)}`);
+}
+for(const [start,end] of [[9240,9280],[9610,9658],[10120,10165],[10590,10685],[10685,10740]]){
+ console.log(`\n--- LINES ${start}-${end} ---`);
+ for(let i=start-1;i<end;i++)if(lines[i]?.length<2400)console.log(`${String(i+1).padStart(6,' ')}: ${lines[i]}`);
+}
