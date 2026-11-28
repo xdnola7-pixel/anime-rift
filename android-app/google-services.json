@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "599310519239-egklovdst7dorb09uuoskt8m31d8gc99.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.animerift.v69",
+            "certificate_hash": "9bcae721cbce2fa64421b7f46a300a74455de593"
+          }
+        },
+        {
           "client_id": "599310519239-086tfeh15oqlivlpss3g9ng7uc275dt2.apps.googleusercontent.com",
           "client_type": 3
         }
