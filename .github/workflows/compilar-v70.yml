@@ -1,4 +1,4 @@
-name: Compilar Anime Rift V70.2 (Google sin JSON y Android opcional)
+name: Compilar Anime Rift V70.3 (Google sin JSON y Android opcional)
 
 on:
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
 
   windows:
     needs: test
-    name: Windows EXE portable V70.2
+    name: Windows EXE portable V70.3
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,8 +69,8 @@ jobs:
         run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V70-2-Windows-EXE
-          path: windows/dist/Anime_Rift_V70_2_Windows.exe
+          name: Anime-Rift-V70-3-Windows-EXE
+          path: windows/dist/Anime_Rift_V70_3_Windows.exe
           if-no-files-found: error
           retention-days: 14
 

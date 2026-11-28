@@ -21,6 +21,7 @@ const messages = {
   'auth/popup-closed-by-user': 'Cerraste la ventana de Google. Puedes volver a intentarlo.',
   'auth/unauthorized-domain': 'Firebase no reconoce localhost. Debemos revisar los dominios autorizados del proyecto.',
   'auth/cancelled-popup-request': 'La ventana de acceso fue interrumpida. Vuelve a intentarlo.',
+  'auth/internal-error': 'Google no pudo completar el acceso (auth/internal-error). Comprueba que tu navegador permita abrir Google e inténtalo otra vez.',
 };
 
 button.addEventListener('click', async () => {

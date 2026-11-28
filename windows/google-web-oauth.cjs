@@ -56,7 +56,11 @@ async function googleBrowserLogin({openExternal, bundlePath, timeoutMs = 180000}
     if (req.headers.host !== `localhost:${port}`) return fail(403,'Dirección no permitida.');
     const url = new URL(req.url||'/',`http://localhost:${port}`);
     if (req.method==='GET' && url.pathname==='/' && url.searchParams.get('state')===state) {
-      res.setHeader('Content-Security-Policy',"default-src 'self' https:; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https:; frame-src https:; img-src 'self' https: data:");
+      // Firebase signInWithPopup dynamically loads Google's GAPI iframe loader
+      // from apis.google.com. Blocking that script leaves the browser on
+      // auth/internal-error before Google can open the account chooser.
+      // Only our bundled script and Google's official GAPI host may execute.
+      res.setHeader('Content-Security-Policy',"default-src 'self' https:; script-src 'self' https://apis.google.com; style-src 'unsafe-inline'; connect-src 'self' https:; frame-src https:; img-src 'self' https: data:");
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(PAGE);return;
     }
     if(req.method==='GET'&&url.pathname==='/bridge.js') {

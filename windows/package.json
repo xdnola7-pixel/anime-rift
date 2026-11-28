@@ -1,8 +1,8 @@
 {
   "name": "anime-rift-v70-windows",
-  "version": "70.2.0",
+  "version": "70.3.0",
   "private": true,
-  "description": "Anime Rift V70.2 - aplicación local para Windows",
+  "description": "Anime Rift V70.3 - aplicación local para Windows",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -34,7 +34,7 @@
       "icon": "branding/kaien.ico"
     },
     "portable": {
-      "artifactName": "Anime_Rift_V70_2_Windows.exe"
+      "artifactName": "Anime_Rift_V70_3_Windows.exe"
     }
   },
   "dependencies": {

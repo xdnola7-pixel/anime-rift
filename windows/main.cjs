@@ -20,7 +20,7 @@ ipcMain.handle('animerift:google-sign-in', async event => {
 
 function createWindow() {
   const window = new BrowserWindow({
-    title: 'Anime Rift V70.2',
+    title: 'Anime Rift V70.3',
     width: 1280,
     height: 720,
     minWidth: 900,

@@ -26,6 +26,9 @@ test('the desktop browser bridge opens localhost and returns a Google token with
         assert.ok(url.searchParams.get('state').length>=40);
         const page=await fetch(uri);
         assert.equal(page.status,200);
+        const csp=page.headers.get('content-security-policy');
+        assert.match(csp,/script-src 'self' https:\/\/apis\.google\.com/);
+        assert.doesNotMatch(csp,/script-src[^;]*unsafe-(?:eval|inline)/);
         assert.match(await page.text(),/Continuar con Google/);
         const bundle=await fetch(new URL('/bridge.js',uri));
         assert.equal(bundle.status,200);
