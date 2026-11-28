@@ -70,8 +70,36 @@
     screen.querySelector('#ar-v69-nickname').focus();
   }
 
-  function showGoogleSetup() {
-    message('Para activar Google falta registrar Anime Rift en Firebase y configurar el inicio nativo en Android y Windows. Tu partida local sigue disponible.');
+  let googlePending = false;
+  async function showGoogleSetup() {
+    const bridge = window.AnimeRiftGoogleNative;
+    if (!bridge) {
+      message('Google aún necesita configurarse en Windows. En Android usa la nueva compilación con Firebase.');
+      return;
+    }
+    if (googlePending) return;
+    googlePending = true;
+    const button = screen.querySelector('#ar-v69-google-button');
+    button.disabled = true;
+    message('Abriendo tu cuenta de Google...');
+    try {
+      const profile = await bridge.signIn();
+      if (!profile || !profile.id) throw new Error('No se recibió una cuenta válida.');
+      publishIdentity(Object.freeze({
+        id: 'google_' + profile.id,
+        name: profile.name || 'Jugador',
+        provider: 'google',
+        cloudSync: false,
+      }));
+      screen.hidden = true;
+    } catch (error) {
+      const canceled = /cancel|cancelad|dismiss/i.test(String(error?.message || error));
+      message(canceled ? 'Inicio de sesión cancelado.' :
+        'Google no pudo iniciar sesión. Comprueba la conexión y la huella SHA-1 del APK en Firebase.');
+    } finally {
+      googlePending = false;
+      button.disabled = false;
+    }
   }
 
   function initialize() {
@@ -138,7 +166,7 @@
             </button>
 
             <p id="ar-v69-notice" role="status" class="ar-v69-notice" hidden></p>
-            <p id="ar-v69-cloud-note" class="ar-v69-cloud-note">Sin cuenta: guardado en este dispositivo. Google: en configuración.</p>
+            <p id="ar-v69-cloud-note" class="ar-v69-cloud-note">Sin cuenta: guardado local. Google en Android: acceso en pruebas; sincronización aún pendiente.</p>
           </div>
           <div class="ar-v69-entry-footer"><span>PC + ANDROID</span><span>VERSIÓN DE PRUEBA</span></div>
         </section>
@@ -160,7 +188,13 @@
   window.AnimeRiftV69 = Object.freeze({
     getIdentity: () => currentIdentity,
     showAccess,
-    signOut: () => { publishIdentity(null); showAccess(); },
+    signOut: () => {
+      if (currentIdentity?.provider === 'google') {
+        void window.AnimeRiftGoogleNative?.signOut?.().catch(() => {});
+      }
+      publishIdentity(null);
+      showAccess();
+    },
   });
 
   if (document.readyState === 'loading') {

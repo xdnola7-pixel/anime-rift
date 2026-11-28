@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "599310519239",
+    "project_id": "anime-rift-c8684",
+    "storage_bucket": "anime-rift-c8684.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:599310519239:android:9a8c91c0c0f3899c3ba7e2",
+        "android_client_info": {
+          "package_name": "com.animerift.v69"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "599310519239-086tfeh15oqlivlpss3g9ng7uc275dt2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwfI9HVbrPP6sX0zMcGPoAVEzSriVZ-JY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "599310519239-086tfeh15oqlivlpss3g9ng7uc275dt2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

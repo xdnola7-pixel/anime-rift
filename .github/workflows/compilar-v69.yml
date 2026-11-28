@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: '22'
       - name: Verificar lógica de salas y acceso
-        run: node --test scripts/v69/install.test.mjs multiplayer/test/rooms.test.mjs
+        run: node --test scripts/v69/install.test.mjs scripts/v69/setup-android-auth.test.mjs multiplayer/test/rooms.test.mjs
 
   windows:
     needs: test
@@ -75,6 +75,20 @@ jobs:
           packages: platform-tools
       - name: Instalar Android SDK
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Mantener firma de depuración entre compilaciones
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: anime-rift-v69-debug-signing-v1
+      - name: Preparar firma de depuración y mostrar SHA-1
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Android Debug,O=Anime Rift,C=CO' -noprompt
+          fi
+          echo '### SHA-1 para Firebase (APK de prueba)' >> "$GITHUB_STEP_SUMMARY"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | sed -n 's/^.*SHA1: /SHA-1: /p' | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Recuperar fuentes privadas V68 CEL
         env:
           GH_TOKEN: ${{ github.token }}
@@ -86,6 +100,9 @@ jobs:
       - name: Instalar Capacitor
         working-directory: android-app
         run: npm install --no-audit --no-fund
+      - name: Empaquetar acceso nativo de Google
+        working-directory: android-app
+        run: npm run build:auth
       - name: Generar proyecto Android
         working-directory: android-app
         run: |
@@ -93,6 +110,8 @@ jobs:
           npx cap sync android
       - name: Aplicar icono de Kaien y modo horizontal
         run: node scripts/brand-android.mjs
+      - name: Configurar Firebase nativo en Android
+        run: node scripts/v69/setup-android-auth.mjs
       - name: Compilar APK de prueba
         working-directory: android-app/android
         run: |

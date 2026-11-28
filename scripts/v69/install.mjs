@@ -25,6 +25,9 @@ export function installV69({ index, platform }) {
   if (existsSync(kaien)) copyFileSync(kaien, path.join(assetFolder, 'kaien.png'));
 
   const tags = `${MARKER}\n<link rel="stylesheet" href="v69/access.css">\n<script src="v69/config.js" defer></script>\n<script src="v69/access.js" defer></script>\n`;
-  writeFileSync(index, html.replace('</head>', tags + '</head>'), 'utf8');
+  const platformTags = platform === 'cel'
+    ? tags.replace('<script src="v69/access.js" defer></script>', '<script src="v69/google-native.js" defer></script>\n<script src="v69/access.js" defer></script>')
+    : tags;
+  writeFileSync(index, html.replace('</head>', platformTags + '</head>'), 'utf8');
   return true;
 }

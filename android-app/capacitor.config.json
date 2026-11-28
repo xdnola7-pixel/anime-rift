@@ -5,5 +5,13 @@
   "android": {
     "backgroundColor": "#130922",
     "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "providers": [
+        "google.com"
+      ],
+      "skipNativeAuth": false
+    }
   }
 }

@@ -12,7 +12,8 @@ Esta rama amplía el **kit V68** sin modificar los dos ZIP originales que ya fun
 
 ## Qué aún NO funciona
 
-- Google OAuth **no está conectado** hasta registrar un proyecto Firebase y conectar SDKs nativos en ambos sistemas. El botón informa del estado pendiente; no inventa sesiones.
+- **Android:** integración nativa de Google/Firebase incorporada. Requiere registrar la huella SHA-1 y descargar la configuración actualizada antes de probar una sesión; aún no ha sido validada en un teléfono.
+- **Windows:** inicio con Google pendiente del cliente OAuth de escritorio y el flujo con navegador del sistema. No se muestra una sesión falsa.
 - No existe sincronización de progreso entre Android y Windows. Las identidades invitadas no son cuentas y su ID no sirve como prueba de autenticación.
 - Las salas todavía **no están conectadas al combate del juego**. La API WebSocket permite probar el protocolo, no una pelea en red completa.
 - No hay servidor desplegado, moderación, base de datos ni cuentas online. El servidor demo no es apto para exponerse públicamente sin autenticación, TLS, límites y controles adicionales.
@@ -65,3 +66,9 @@ Por defecto escucha solo en `127.0.0.1:8787`. Un cliente WebSocket puede enviar:
 5. Probar inicio, cierre de sesión, restauración y sincronización en ambos sistemas antes de lanzar V69.
 
 No se deben poner secretos de OAuth ni credenciales administrativas en `config.js`, el HTML o el repositorio.
+
+## Firebase V69 (Android)
+
+La configuración pública `android-app/google-services.json` corresponde a `com.animerift.v69`. El botón usa el SDK nativo con Credential Manager, sin abrir Google dentro de la WebView. Se distribuye como APK de prueba.
+
+GitHub Actions reutiliza una `debug.keystore` **solo para pruebas** mediante caché y escribe el SHA-1 en el resumen del trabajo Android. Agrega ese SHA-1 en Firebase > Configuración del proyecto > Tu aplicación Android, descarga de nuevo `google-services.json` y actualízalo en el repositorio. La caché puede caducar; antes de distribuir públicamente se necesitará una clave de firma de producción protegida. No compartas secretos de cuentas de servicio. El progreso sigue siendo local incluso al iniciar con Google.
