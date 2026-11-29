@@ -931,3 +931,27 @@ body.v45.v46.v62 #screen-mode #rift71-mode-card{
   #rift71-overlay .rift71-code-entry{min-height:42px;padding:5px 8px}
   #rift71-overlay .rift71-footer{padding:5px 11px}
 }
+
+/* V71.5 · Keep the CPU select action visible when descriptions wrap. */
+body.v62 #screen-mode .modeGrid,
+body.v45.v46.v62 #screen-mode .modeGrid {
+  grid-template-rows:minmax(280px,1.25fr) minmax(285px,.75fr)!important;
+  overflow-y:auto!important;
+  align-content:start!important;
+}
+body.v62 #screen-mode #modeCpuCard,
+body.v45.v46.v62 #screen-mode #modeCpuCard {
+  min-height:285px!important;
+  height:auto!important;
+  padding-bottom:18px!important;
+}
+@media(max-width:900px) {
+  body.v62 #screen-mode .modeGrid,
+  body.v45.v46.v62 #screen-mode .modeGrid {
+    grid-template-rows:auto auto auto!important;
+  }
+  body.v62 #screen-mode #modeCpuCard,
+  body.v45.v46.v62 #screen-mode #modeCpuCard {
+    min-height:290px!important;
+  }
+}
