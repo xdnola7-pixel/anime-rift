@@ -217,3 +217,121 @@
   body #screen-char .charCenter { padding: 4px !important; }
   body.v62 #screen-main #mainCmdRail { width: 65% !important; }
 }
+
+/* V72 / Android-only combat control deck.
+   PC keyboard UI remains unchanged. The joystick and abilities have separate
+   safe zones and do not obscure the character hitboxes at 16:9 or 20:9. */
+@media (orientation: landscape) and (max-height: 650px) {
+  body #screen-mode #modeCpuCard {
+    min-height: 208px !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  body #screen-mode #modeCpuCard .modeDesc {
+    flex: 0 0 auto !important;
+    line-height: 1.28 !important;
+  }
+  body #screen-mode #modeCpuCard .modeControls {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    align-content: end !important;
+    margin-top: auto !important;
+    padding-bottom: 4px !important;
+    overflow: visible !important;
+    min-height: 76px !important;
+    gap: 6px !important;
+  }
+  body #screen-mode #modeCpuCard #goCpuBtn {
+    flex: 1 0 130px !important;
+    min-height: 39px !important;
+    margin-left: 0 !important;
+    position: relative !important;
+    bottom: auto !important;
+    right: auto !important;
+    transform: none !important;
+    white-space: nowrap !important;
+  }
+  body :is(#touch,.v41-mobile-controls) .movePad {
+    left: calc(max(8px, env(safe-area-inset-left)) + var(--t-pad-x)) !important;
+    bottom: calc(max(7px, env(safe-area-inset-bottom)) + var(--t-pad-y)) !important;
+    width: min(38vw, 250px) !important;
+    height: min(43dvh, 185px) !important;
+  }
+  body :is(#touch,.v41-mobile-controls) .fightPad {
+    right: calc(max(8px, env(safe-area-inset-right)) + var(--t-pad-x)) !important;
+    bottom: calc(max(7px, env(safe-area-inset-bottom)) + var(--t-pad-y)) !important;
+    width: min(43vw, 310px) !important;
+    height: min(45dvh, 190px) !important;
+  }
+  body :is(#touch #stick,#v41_stick) {
+    width: clamp(90px, 29dvh, 139px) !important;
+    height: clamp(90px, 29dvh, 139px) !important;
+    border: 2px solid #dbbdf7 !important;
+    background: radial-gradient(circle at center,#c18ae221 0 27%,#15112bcf 30% 61%,#080919d9 100%) !important;
+    box-shadow: inset 0 0 0 6px #08081e66,0 0 0 1px #7b4eaccc !important;
+  }
+  body :is(#touch #knob,#v41_knob) {
+    width: 42% !important;height: 42% !important;
+    background: radial-gradient(circle at 32% 27%,#fffaf8,#d4aaff 49%,#6f368e) !important;
+    border: 2px solid #f5dfff !important;
+  }
+  body :is(#touch,.v41-mobile-controls) button {
+    min-width: 46px !important;min-height: 46px !important;
+    width: clamp(46px, 12dvh, 69px) !important;
+    height: clamp(46px, 12dvh, 69px) !important;
+    border: 2px solid #d8c8eb !important;
+    border-radius: 27% !important;
+    background: linear-gradient(150deg,#26203bf0,#100e27f5) !important;
+    color: #fff7eb !important;
+    box-shadow: inset 0 0 0 2px var(--btnCol,#9966bb),0 2px 8px #000b !important;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  body :is(#touch,.v41-mobile-controls) button:where(.held,.ultReady) {
+    border-color: #ffecc5 !important;
+    background: linear-gradient(145deg,#7a4fa7,#321b52) !important;
+    box-shadow: 0 0 0 2px #ffe9b188,0 0 15px #b765ec80 !important;
+  }
+  body :is(#touch,.v41-mobile-controls) .fightPad [data-k=attack] {
+    right: 0 !important;bottom: 0 !important;
+    width: clamp(63px,16dvh,93px) !important;
+    height: clamp(63px,16dvh,93px) !important;
+    --btnCol:#ff879d;
+  }
+  body :is(#touch,.v41-mobile-controls) .fightPad [data-k=block] {
+    right: 32% !important;bottom: 0 !important;
+    --btnCol:#8dcef9;
+  }
+  body :is(#touch,.v41-mobile-controls) .fightPad [data-k=one] {
+    right: 63% !important;bottom: 8% !important;
+    --btnCol:#aa9aff;
+  }
+  body :is(#touch,.v41-mobile-controls) .fightPad [data-k=two] {
+    right: 33% !important;bottom: 56% !important;
+    --btnCol:#d6a2ff;
+  }
+  body :is(#touch,.v41-mobile-controls) .fightPad [data-k=ult] {
+    right: 0 !important;bottom: 60% !important;
+    --btnCol:#ffd58c;
+  }
+  body :is(#touch,.v41-mobile-controls) .movePad [data-k=dash] {
+    left: clamp(99px,30dvh,151px) !important;
+    bottom: 0 !important;--btnCol:#88eee2;
+  }
+  body :is(#touch,.v41-mobile-controls) button small {
+    font: 900 clamp(8px,1.6dvh,10px)/1.1 system-ui,sans-serif !important;
+    letter-spacing: .025em !important;
+  }
+}
+
+/* Short screens keep matchmaking and confirmation controls reachable. */
+@media (max-width: 760px) and (orientation: landscape) {
+  #rift71-overlay { align-items: stretch !important; }
+  #rift71-overlay .rift71-panel { max-height: 100dvh !important; }
+  #rift71-overlay .rift71-members {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  }
+  #rift71-overlay .rift71-actions button { min-height: 45px !important; }
+}
+
