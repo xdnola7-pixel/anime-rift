@@ -23,7 +23,8 @@
     /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?:\/[^\s?#]*)?$/.test(serverUrl);
   let root, socket, playerId = null, room = null, publicRooms = [];
   let quoteTimer = null, loadingMatch = null, connected = false;
-  let pendingConnect = false, lastMessage = '', lastConnectionError = '';
+  let pendingConnect = false, pendingReturn = false;
+  let lastMessage = '', lastConnectionError = '';
   const identity = () => window.AnimeRiftV69?.getIdentity?.();
   const $ = selector => root?.querySelector(selector);
 
@@ -134,8 +135,14 @@
           if (room.phase !== 'loading') stopQuotes();
           renderLobby();
           window.dispatchEvent(new CustomEvent('animerift:multiplayer-room', {detail: msg}));
+          if (pendingReturn && room.phase === 'results') {
+            pendingReturn = false;
+            send('return');
+          }
+          if (room.phase === 'lobby') pendingReturn = false;
         } else if (msg.type === 'left') {
           room = null;
+          pendingReturn = false;
           stopQuotes();
           renderLobby();
           window.dispatchEvent(new CustomEvent('animerift:multiplayer-left'));
@@ -150,6 +157,9 @@
           note('Jugadores sincronizados · Servidor listo ✓');
           window.dispatchEvent(new CustomEvent('animerift:multiplayer-match', { detail: msg }));
           renderLobby();
+        } else if (msg.type === 'match_result') {
+          stopQuotes();
+          window.dispatchEvent(new CustomEvent('animerift:multiplayer-result', { detail: msg }));
         } else if (msg.type === 'relay') {
           window.dispatchEvent(new CustomEvent('animerift:multiplayer-relay', { detail: msg }));
         }
@@ -159,6 +169,7 @@
         pendingConnect = false;
         playerId = null;
         room = null;
+        pendingReturn = false;
         stopQuotes();
         note(lastConnectionError || 'Servidor desconectado. Pulsa ACTUALIZAR para buscar salas.', true);
         renderLobby();
@@ -276,7 +287,9 @@
       title.textContent = p ? (p.name + (p.id === room.hostId ? ' ★' : '')) : 'ESPERANDO RIVAL';
       const detail = document.createElement('span');
       detail.textContent = p ? fighterLabel(p.fighter) + ' · ' +
-        (room.phase === 'loading' ? (p.loaded ? 'CARGADO ✓' : 'CARGANDO…') : p.ready ? 'LISTO ✓' : 'PREPARÁNDOSE') :
+        (room.phase === 'results' ? 'PARTIDA TERMINADA' :
+          room.phase === 'loading' ? (p.loaded ? 'CARGADO ✓' : 'CARGANDO…') :
+          p.ready ? 'LISTO ✓' : 'PREPARÁNDOSE') :
         'CUPO LIBRE';
       item.append(title, detail);
       members.appendChild(item);
@@ -293,9 +306,11 @@
     }
     const state = $('[data-rift-phase]');
     if (state) state.textContent = room.phase === 'lobby' ? 'PREPARANDO COMBATE' :
-      room.phase === 'loading' ? 'ABRIENDO EL MAPA' : 'SALA SINCRONIZADA';
+      room.phase === 'loading' ? 'ABRIENDO EL MAPA' :
+      room.phase === 'results' ? 'COMBATE TERMINADO' : 'SALA SINCRONIZADA';
     $('[data-rift-room-note]').textContent = room.phase === 'playing' ?
       'Combate todos contra todos en curso. Si sales, termina tu participación.' :
+      room.phase === 'results' ? 'Elige Volver a la sala en la pantalla de resultados.' :
       'Al menos 2 jugadores. Todos deben elegir luchador y pulsar Listo.';
     renderPublicRooms();
   }
@@ -325,8 +340,24 @@
         if(typeof v32EnsureAtlas==='function'){
           try{const ret=v32EnsureAtlas(fighterId);if(ret?.then)jobs.push(ret.catch(()=>{}));}catch(_){}
         }
-        const image=typeof frames!=='undefined'?frames[fighterId]?.idle?.[0]?.[0]:null;
-        if(image)jobs.push(decode(image));
+        // Pre-decode a bounded set of *selected* fighter animation frames,
+        // not just idle. This avoids white/transparent frames on the first
+        // dash, attack or ultimate in Android WebView without loading all 118.
+        const animations=typeof frames!=='undefined'?frames[fighterId]:null;
+        let frameCount=0;
+        const seen=new Set();
+        const visit=(value,depth=0)=>{
+          if(!value||depth>4||frameCount>=24)return;
+          if(Array.isArray(value)){
+            for(const item of value)visit(item,depth+1);
+          }else if(typeof value==='object'&&
+            ('naturalWidth' in value||typeof value.decode==='function')){
+            if(!seen.has(value)){seen.add(value);frameCount++;jobs.push(decode(value));}
+          }
+        };
+        if(animations&&typeof animations==='object'){
+          for(const action of Object.values(animations))visit(action);
+        }
       }
       const mapArt=typeof v28StageArt!=='undefined'?v28StageArt[mapIndex[room?.mapId]]:null;
       if(mapArt)jobs.push(decode(mapArt));
@@ -487,8 +518,18 @@
     leave: () => send('leave'),
     sendInput: payload => send('relay', { kind: 'input', payload }),
     sendState: payload => send('relay', { kind: 'state', payload }),
+    sendFinish: (matchId, winnerId) => send('finish', { matchId, winnerId }),
+    returnToRoom: () => {
+      if (!room || room.phase === 'lobby') return true;
+      if (room.phase === 'results') return send('return');
+      // A fast tap can happen before the host's result reaches the server.
+      // Queue it so the button never strands the room in "playing".
+      pendingReturn = true;
+      return true;
+    },
   });
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount, { once: true });
   } else mount();
 })();
+
