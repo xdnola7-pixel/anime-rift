@@ -28,9 +28,14 @@ function peer(port, name) {
   return {
     ws, wait, send, name,
     async open(avatar = '') {
-      await new Promise((resolve, reject) => {
-        ws.once('open', resolve); ws.once('error', reject);
-      });
+      // Peers may already be connected if another player authenticated first.
+      if (ws.readyState === WebSocket.CONNECTING) {
+        await new Promise((resolve, reject) => {
+          ws.once('open', resolve); ws.once('error', reject);
+        });
+      } else if (ws.readyState !== WebSocket.OPEN) {
+        throw new Error(name + ': WebSocket was closed before authentication');
+      }
       const welcome = wait('welcome');
       send('auth', { token: 'valid-' + name.padEnd(55, 'a'), name, avatar });
       return welcome;
