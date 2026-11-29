@@ -955,3 +955,102 @@ body.v45.v46.v62 #screen-mode #modeCpuCard {
     min-height:290px!important;
   }
 }
+
+/* V72 · Result cinematic, rendered by the same EXE and Android WebView. */
+/* The CPU action may wrap on Windows font scaling; keep the last row reachable. */
+body.v62 #screen-mode .modeGrid,
+body.v45.v46.v62 #screen-mode .modeGrid{
+  padding-bottom:28px!important;scroll-padding-bottom:28px!important;
+}
+body.v62 #screen-mode #modeCpuCard,
+body.v45.v46.v62 #screen-mode #modeCpuCard{
+  min-height:315px!important;max-height:none!important;
+  overflow-y:visible!important;
+}
+#rift71-finale,#rift71-finale *{box-sizing:border-box}
+#rift71-finale{
+  --cine-accent:#f4d49d;
+  position:fixed;inset:0;z-index:22000;display:grid;place-items:center;
+  width:100%;height:100dvh;min-height:260px;overflow-y:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 50% 35%,#6e3982bb,transparent 58%),
+    linear-gradient(145deg,#080612f7,#210d31f9 64%,#080812f9);
+  color:#fff7ea;isolation:isolate;text-align:center;
+  font-family:RiftBody,system-ui,sans-serif;
+  animation:rift71-cine-appear .42s ease-out both;
+}
+#rift71-finale[data-result="loss"]{--cine-accent:#c9b6e6}
+#rift71-finale[data-result="draw"]{--cine-accent:#d0e8f8}
+#rift71-finale::before{
+  content:"";position:fixed;inset:9px;pointer-events:none;
+  border:1px solid #f5d9a05e;box-shadow:inset 0 0 0 4px #f4daa50b;
+}
+#rift71-finale .rift71-cine-rays{
+  position:absolute;inset:-80%;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg at 50% 50%,#eb99ff10 0deg 12deg,transparent 12deg 26deg);
+  animation:rift71-cine-rays 38s linear infinite;
+}
+#rift71-finale .rift71-cine-panel{
+  position:relative;width:min(590px,100%);padding:clamp(22px,3.8vw,42px);
+  border:1px solid #b986d2;border-top:4px solid var(--cine-accent);
+  background:linear-gradient(130deg,#2d153ef2,#100b1fef 65%);
+  box-shadow:0 18px 70px #000b,inset 0 0 50px #a64dd622;
+  animation:rift71-cine-rise .64s cubic-bezier(.19,.9,.2,1) both;
+}
+#rift71-finale .rift71-cine-kicker,
+#rift71-finale .rift71-cine-foot{
+  display:block;color:var(--cine-accent);font:800 10px/1.5 RiftBody,system-ui,sans-serif;
+  letter-spacing:.22em;text-transform:uppercase;
+}
+#rift71-finale .rift71-cine-seal{
+  display:grid;place-items:center;margin:clamp(10px,3vh,23px) auto 8px;
+  width:clamp(58px,12vh,94px);height:clamp(58px,12vh,94px);
+  border:2px solid var(--cine-accent);border-radius:50%;
+  box-shadow:0 0 0 6px #f4d39b14,0 0 45px #a448c377;
+  color:var(--cine-accent);font:900 clamp(36px,7vh,59px)/1 Georgia,serif;
+  animation:rift71-cine-seal .8s .2s both;
+}
+#rift71-finale h2{
+  margin:10px 0 6px;color:var(--cine-accent);
+  font:italic 900 clamp(39px,9.5vw,78px)/.94 RiftDisplay,Impact,Georgia,serif;
+  letter-spacing:-.035em;text-shadow:0 4px 20px #000b;
+}
+#rift71-finale [data-cine-winner]{
+  margin:10px 0;color:#fff7e8;font:900 clamp(12px,2vw,18px)/1.3 RiftBody,system-ui,sans-serif;
+  letter-spacing:.06em;text-transform:uppercase;
+}
+#rift71-finale .rift71-cine-message{
+  display:block;margin:12px auto clamp(14px,3vh,24px);max-width:360px;
+  color:#e5cee5;font:600 clamp(11px,1.7vw,14px)/1.5 RiftBody,system-ui,sans-serif;
+}
+#rift71-finale [data-cine-return]{
+  display:block;width:100%;min-height:52px;border:2px solid #f9e7cb;
+  background:linear-gradient(95deg,#ffe9ba,#f4badc);color:#29122f;
+  font:900 14px/1.2 RiftBody,system-ui,sans-serif;letter-spacing:.07em;
+  cursor:pointer;box-shadow:4px 5px 0 #bd75c65b;
+  transition:transform .18s,box-shadow .18s;
+}
+#rift71-finale [data-cine-return]:is(:hover,:focus-visible){
+  transform:translateY(-2px);box-shadow:4px 8px 0 #bd75c65b;
+  outline:2px solid #ffe6b6;outline-offset:4px;
+}
+#rift71-finale .rift71-cine-foot{margin-top:16px;font-size:8px;letter-spacing:.14em;opacity:.8}
+@keyframes rift71-cine-appear{from{opacity:0}to{opacity:1}}
+@keyframes rift71-cine-rise{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes rift71-cine-seal{from{opacity:0;transform:scale(.45) rotate(-90deg)}to{opacity:1;transform:none}}
+@keyframes rift71-cine-rays{to{transform:rotate(360deg)}}
+@media(max-height:530px){
+  #rift71-finale .rift71-cine-panel{padding:12px 22px}
+  #rift71-finale .rift71-cine-seal{width:43px;height:43px;margin:4px auto;font-size:30px}
+  #rift71-finale h2{font-size:clamp(32px,7.5vh,51px);margin:5px 0}
+  #rift71-finale .rift71-cine-message{margin:6px auto 10px}
+  #rift71-finale [data-cine-return]{min-height:39px;font-size:12px}
+  #rift71-finale .rift71-cine-foot{margin-top:7px}
+}
+@media(max-width:780px), (prefers-reduced-motion:reduce){
+  #rift71-finale .rift71-cine-rays{display:none}
+  #rift71-finale .rift71-cine-panel,#rift71-finale .rift71-cine-seal,
+  #rift71-finale{animation-duration:.01ms!important}
+}
+
