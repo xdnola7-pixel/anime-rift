@@ -613,3 +613,286 @@ body #screen-mode #rift71-mode-card:focus-visible{outline:3px solid #fff0c4!impo
 @media(prefers-reduced-motion:reduce){
   body #screen-mode #rift71-mode-card{transition:none!important}
 }
+
+/* V71.4 · Sakura night. Built from the approved Anime Rift visual reference.
+   The background is artwork only; every label and action is real HTML. */
+#rift71-overlay{
+  padding:clamp(3px,.5vw,8px);
+  background:#10091ce8;
+  font-family:RiftBody,'Segoe UI',sans-serif;
+}
+#rift71-overlay .rift71-panel{
+  width:min(1320px,100%);height:min(740px,calc(100dvh - 8px));
+  border:2px solid #deb889;border-radius:9px;
+  background:linear-gradient(115deg,#1b0b2d7a 0%,#14092369 48%,#17082663 100%),
+    url('online-backdrop.webp') 52% 44%/cover no-repeat,#1a0d30;
+  box-shadow:0 0 0 3px #24132c,0 22px 75px #020106ed,inset 0 0 70px #1809247c;
+}
+#rift71-overlay .rift71-panel::before{
+  background:linear-gradient(180deg,#180c239a 0%,transparent 24%,transparent 72%,#180b2c72 100%);
+}
+#rift71-overlay .rift71-topbar{
+  min-height:67px;padding:9px clamp(16px,2.7vw,34px);
+  background:linear-gradient(90deg,#1b0c2af5,#291134df 62%,#160a2bd7);
+  border-bottom:1px solid #e4bf8aab;
+}
+#rift71-overlay .rift71-brand .rift71-mark{
+  width:41px;height:41px;border:1px solid #e6ba80;border-radius:50%;
+  transform:rotate(-10deg);color:#fceac2;
+  background:radial-gradient(circle at 50% 50%,#9a4fc77e,transparent 72%);
+  box-shadow:0 0 0 3px #f4d3ab26,inset 0 0 12px #f8bee764;
+  font-size:22px;
+}
+#rift71-overlay .rift71-brand small{
+  color:#e6bfe5;font:800 9px RiftBody,sans-serif;letter-spacing:.22em;
+}
+#rift71-overlay .rift71-brand b{
+  color:#fff1d8;font:italic 900 clamp(19px,2.8vw,33px)/1 Georgia,'Times New Roman',serif;
+  text-shadow:0 3px 8px #21061f;
+}
+#rift71-overlay .rift71-brand em{color:#e6aae1}
+#rift71-overlay .rift71-version{
+  padding:6px 13px;color:#f4d9a6;background:#36153d9e;
+  border:1px solid #e7c08a;
+  font:800 12px Georgia,serif;
+}
+#rift71-overlay .rift71-topbar button{
+  min-height:36px;padding:6px 16px;color:#fff0d6;
+  background:linear-gradient(#321335,#1e0b27);
+  border:1px solid #e4bd87;border-radius:3px;
+  font:900 12px RiftBody,sans-serif;letter-spacing:.08em;
+}
+#rift71-overlay .rift71-statusline{
+  width:fit-content;max-width:calc(100% - 36px);min-height:25px;
+  margin:9px clamp(16px,2.8vw,35px) 0 auto;padding:4px 11px;
+  background:#1e0d2ed9;border:1px solid #dfc1a36b;border-left:2px solid #e9bf83;
+}
+#rift71-overlay .rift71-status-led{
+  background:#f3cca6;box-shadow:0 0 8px #eac4a2;
+}
+#rift71-overlay .rift71-status{
+  color:#eedecf;font:700 10px RiftBody,sans-serif;
+}
+#rift71-overlay .rift71-status[data-error="true"]{color:#f9d5ad}
+#rift71-overlay .rift71-main{
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);
+  gap:clamp(12px,2vw,24px);
+  padding:clamp(18px,5vh,45px) clamp(18px,2.9vw,40px) 19px;
+  overflow:auto;
+}
+#rift71-overlay .rift71-feature-stack{gap:12px}
+#rift71-overlay .rift71-feature-card{
+  flex:1 1 220px;min-height:190px;padding:clamp(16px,2vw,26px);
+  border:2px solid #eac68a;outline:1px solid #f6dab775;outline-offset:-6px;
+  border-radius:6px;overflow:hidden;
+  color:#fff3dd;
+  background:linear-gradient(90deg,#200d34f5 0%,#241039e8 32%,#250d3c57 65%,#1d0b2b30),
+    url('online-backdrop.webp') 69% 32%/155% auto no-repeat,#241032;
+  box-shadow:inset 0 0 34px #13041b98,0 6px 0 #32163b87,0 10px 28px #06020a94;
+}
+#rift71-overlay .rift71-feature-card::before{
+  content:'';position:absolute;inset:auto 20px 15px auto;width:29%;height:2px;
+  transform:rotate(-9deg);background:#efd3a2a5;
+  box-shadow:0 0 12px #e9c58c;
+}
+#rift71-overlay .rift71-card-index{
+  color:#e5c29c;font:900 10px RiftBody,sans-serif;letter-spacing:.16em;
+}
+#rift71-overlay .rift71-feature-title{
+  position:relative;z-index:1;display:flex;flex-direction:column;
+  margin:8px 0 3px;white-space:normal;
+  color:#f9e5b6;font:italic 900 clamp(37px,4.8vw,66px)/.86 Georgia,'Times New Roman',serif;
+  letter-spacing:-.065em;text-shadow:2px 4px 0 #230c2a,0 2px 15px #03020d;
+}
+#rift71-overlay .rift71-feature-title strong{
+  color:#fff0c7;font:inherit;
+}
+#rift71-overlay .rift71-card-sub{
+  color:#e8d2e6;font:600 clamp(10px,1.05vw,13px) RiftBody,sans-serif;
+}
+#rift71-overlay .rift71-card-footer{
+  position:relative;z-index:1;align-self:flex-start;width:min(100%,310px);
+  min-height:39px;margin-top:auto;padding:7px 14px;
+  border:1px solid #f4dfb4;border-top:1px solid #fff9df;
+  border-radius:3px;background:linear-gradient(100deg,#fff2d3,#f1d0ad);
+  box-shadow:3px 3px 0 #4c2553;
+  color:#351b30;font:900 clamp(11px,1.3vw,15px) RiftBody,sans-serif;
+  letter-spacing:.065em;
+}
+#rift71-overlay .rift71-card-footer b{font:900 29px/1 Georgia,serif;color:#492347}
+#rift71-overlay .rift71-create-row{gap:12px;min-height:103px}
+#rift71-overlay .rift71-mini-card{
+  min-height:98px;padding:13px 16px;border:1px solid #e2bf8e;border-radius:5px;
+  color:#fff0db;
+  background:linear-gradient(180deg,#1b0b2f26,#230d35dd 82%),
+    url('online-backdrop.webp') 18% 50%/210% auto no-repeat,#2e1637;
+  box-shadow:inset 0 0 0 4px #f2caa01b,0 4px 13px #08030d95;
+}
+#rift71-overlay .rift71-private-card{
+  background:linear-gradient(180deg,#1a0a2a21,#2a0d32e6 82%),
+    url('online-backdrop.webp') 83% 60%/230% auto no-repeat,#30123b;
+}
+#rift71-overlay .rift71-mini-card small{
+  color:#eed4b1;font:800 9px RiftBody,sans-serif;letter-spacing:.14em;
+}
+#rift71-overlay .rift71-mini-card strong{
+  margin:7px 0 2px;color:#fff0cd;
+  font:italic 900 clamp(18px,2.1vw,29px)/1.03 Georgia,serif;
+}
+#rift71-overlay .rift71-mini-card span{color:#e7c9de;font-size:10px}
+#rift71-overlay .rift71-mini-card b{color:#ffe1ac;font:900 22px Georgia,serif}
+#rift71-overlay .rift71-feature-card:hover:not(:disabled),
+#rift71-overlay .rift71-mini-card:hover:not(:disabled){
+  filter:brightness(1.13);transform:translateY(-2px);
+  box-shadow:0 0 20px #eabcad67,0 5px 0 #4d2646;
+}
+#rift71-overlay .rift71-code-entry{
+  min-height:60px;margin:0;padding:10px 14px;
+  border:1px solid #e1bf91;border-radius:4px;
+  background:linear-gradient(110deg,#180924f2,#271035d9);
+}
+#rift71-overlay .rift71-code-entry label strong{
+  color:#f9e1b6;font:italic 900 clamp(13px,1.4vw,18px) Georgia,serif;
+}
+#rift71-overlay .rift71-code-field input{
+  padding:10px 11px;background:#140b20ed;border:1px solid #d6b18c;
+  color:#fff3df;letter-spacing:.06em;
+}
+#rift71-overlay .rift71-code-field button{
+  background:linear-gradient(90deg,#ffefd2,#f2c9a8);color:#3e1b35;
+  border:1px solid #fff4dc;font:900 12px RiftBody,sans-serif;
+}
+#rift71-overlay .rift71-room-board{
+  border:2px solid #ddb481;border-radius:7px;padding:15px 18px;
+  background:linear-gradient(145deg,#241030ef,#1b0928e4);
+  box-shadow:inset 0 0 0 4px #f5d4aa14,0 7px 0 #26112d98;
+}
+#rift71-overlay .rift71-room-board::before{
+  content:'✿';position:absolute;right:-17px;bottom:-36px;
+  font:900 156px Georgia,serif;color:#f5aadd1b;pointer-events:none;
+}
+#rift71-overlay .rift71-board-top{
+  border-bottom:1px solid #e5c28a7f;padding-bottom:12px;
+}
+#rift71-overlay .rift71-board-top h2{
+  margin:0;padding:0;border:0;color:#ffebcb;
+  font:italic 900 clamp(23px,2.6vw,36px) Georgia,serif;
+}
+#rift71-overlay .rift71-board-top h2 i{color:#f4cfa5;font-style:inherit}
+#rift71-overlay .rift71-board-top button{
+  flex:0 0 auto;min-width:34px;min-height:32px;padding:3px 8px;
+  color:#ffe4b6;border:1px solid #dabb8a;border-radius:3px;
+  background:#401d46;font:900 24px/1 Georgia,serif;
+}
+#rift71-overlay .rift71-room-list{flex:1;gap:9px;min-height:0;padding:13px 0;overflow:auto}
+#rift71-overlay .rift71-empty{
+  gap:11px;min-height:145px;flex:1;
+  color:#d1afbd;text-align:center;
+}
+#rift71-overlay .rift71-empty-symbol{
+  color:#e9ca9c;font:italic 900 61px Georgia,serif;
+  text-shadow:0 0 17px #eab8dd;
+}
+#rift71-overlay .rift71-empty strong{
+  color:#fceac7;font:italic 900 17px Georgia,serif;
+}
+#rift71-overlay .rift71-empty span:last-child{color:#d8b9c8;font:600 11px/1.45 RiftBody,sans-serif}
+#rift71-overlay .rift71-room-entry{
+  display:grid;grid-template-columns:37px minmax(0,1fr) 24px;
+  grid-template-rows:auto auto;column-gap:9px;align-items:center;
+  border:1px solid #d5af84;border-radius:4px;border-left:3px solid #f0d2a1;
+  background:linear-gradient(110deg,#431e48ce,#2a1238db);
+  padding:9px 10px;min-height:64px;
+}
+#rift71-overlay .rift71-room-avatar{
+  grid-row:1/3;grid-column:1;width:35px;height:35px;
+  display:grid;place-items:center;border:2px solid #e9c692;border-radius:50%;
+  color:#fce8d1;background:radial-gradient(circle,#b165bd,#3c1e4f);
+  font:italic 900 17px Georgia,serif;
+}
+#rift71-overlay .rift71-room-entry strong{
+  grid-column:2;grid-row:1;color:#f9edd6;font:900 12px RiftBody,sans-serif;
+}
+#rift71-overlay .rift71-room-entry span:not(.rift71-room-avatar){
+  grid-column:2;grid-row:2;color:#dcbed3;font:600 10px RiftBody,sans-serif;
+}
+#rift71-overlay .rift71-room-entry b{
+  grid-column:3;grid-row:1/3;color:#f6d5a5;font:900 25px Georgia,serif;
+}
+#rift71-overlay .rift71-board-bottom{
+  color:#e3c9b4;border-top-color:#ddc09668;
+}
+#rift71-overlay .rift71-board-bottom span{color:#f2d5a3}
+#rift71-overlay .rift71-lobby-view{
+  margin:15px clamp(18px,3vw,40px);padding:19px 22px;
+  border:1px solid #e1c18d;border-radius:7px;
+  background:linear-gradient(145deg,#220f35e8,#1c0d29ee);
+}
+#rift71-overlay .rift71-room-head{border-bottom-color:#e4c08b}
+#rift71-overlay .rift71-room-head b{color:#fbe0ae}
+#rift71-overlay .rift71-player.mine{border-color:#f0d3a8}
+#rift71-overlay .rift71-actions button{background:#f7deb9;border-color:#fff0cd;color:#271330}
+#rift71-overlay .rift71-footer{
+  padding:8px 20px;color:#dfc0b0;
+  border-top:1px solid #d6a9749a;background:#170a26df;
+  font:800 9px RiftBody,sans-serif;
+}
+#rift71-overlay .rift71-footer span:nth-child(2){color:#f7dcab}
+
+/* The Play-mode entry uses the very same painting and gilded panel language. */
+body #screen-mode #rift71-mode-card,
+body.v45.v46.v62 #screen-mode #rift71-mode-card{
+  border:1px solid #eed4a4!important;border-top:4px solid #ffe6b5!important;
+  border-radius:10px!important;
+  background:linear-gradient(118deg,#220b39e9 0%,#2a0e3bbe 58%,#16082368 100%),
+    url('online-backdrop.webp') 75% 35%/cover no-repeat!important;
+  box-shadow:inset 0 0 0 3px #f5d69a30,0 7px 23px #0a04128c!important;
+}
+#rift71-mode-card .rift71-play-kicker{color:#f7d7a2}
+#rift71-mode-card .rift71-play-kicker small{color:#f7e0c0;border-color:#f1d0a2;background:#3d1947cc}
+#rift71-mode-card .rift71-play-title{
+  color:#fff0ce;font:italic 900 clamp(23px,2.8vw,34px)/.89 Georgia,serif;
+}
+#rift71-mode-card .rift71-play-title b{color:#f1c99d;font:inherit}
+#rift71-mode-card .rift71-play-desc{color:#f7dfd1}
+#rift71-mode-card .rift71-play-action{
+  background:linear-gradient(95deg,#fff2d4,#f1d5b0);color:#351d37;
+}
+
+@media(max-width:900px){
+  #rift71-overlay .rift71-topbar{min-height:48px;padding:5px 12px}
+  #rift71-overlay .rift71-brand b{font-size:21px}
+  #rift71-overlay .rift71-main{gap:10px;padding:10px 12px}
+  #rift71-overlay .rift71-feature-card{min-height:166px;padding:15px}
+  #rift71-overlay .rift71-feature-title{font-size:clamp(31px,5vw,44px)}
+  #rift71-overlay .rift71-create-row{min-height:84px;gap:7px}
+  #rift71-overlay .rift71-mini-card{min-height:78px;padding:9px}
+  #rift71-overlay .rift71-mini-card strong{font-size:20px}
+  #rift71-overlay .rift71-room-board{padding:11px}
+  #rift71-overlay .rift71-board-top h2{font-size:clamp(18px,2.8vw,27px)}
+  #rift71-overlay .rift71-statusline{margin-top:4px;margin-bottom:0}
+}
+@media(max-width:650px){
+  #rift71-overlay .rift71-main{display:flex;flex-direction:column;overflow:auto}
+  #rift71-overlay .rift71-feature-card{flex:0 0 auto;min-height:170px}
+  #rift71-overlay .rift71-room-board{flex:0 0 auto;min-height:195px}
+  #rift71-overlay .rift71-feature-title{font-size:36px}
+  #rift71-overlay .rift71-statusline{max-width:calc(100% - 24px);margin-right:12px}
+}
+@media(max-height:540px) and (min-width:650px){
+  #rift71-overlay .rift71-panel{height:calc(100dvh - 6px)}
+  #rift71-overlay .rift71-topbar{min-height:41px;padding:4px 12px}
+  #rift71-overlay .rift71-brand small{display:none}
+  #rift71-overlay .rift71-brand b{font-size:18px}
+  #rift71-overlay .rift71-statusline{padding:2px 8px;min-height:19px}
+  #rift71-overlay .rift71-main{padding:6px 10px;overflow:auto}
+  #rift71-overlay .rift71-feature-card{min-height:118px;padding:10px 13px}
+  #rift71-overlay .rift71-feature-title{font-size:30px}
+  #rift71-overlay .rift71-card-sub{display:none}
+  #rift71-overlay .rift71-create-row{min-height:70px}
+  #rift71-overlay .rift71-mini-card{min-height:65px;padding:7px 10px}
+  #rift71-overlay .rift71-mini-card strong{font-size:17px;margin:3px 0 0}
+  #rift71-overlay .rift71-mini-card span{display:none}
+  #rift71-overlay .rift71-code-entry{min-height:42px;padding:5px 8px}
+  #rift71-overlay .rift71-footer{padding:5px 11px}
+}

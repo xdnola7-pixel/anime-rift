@@ -141,22 +141,25 @@
     if (!publicRooms.length) {
       const empty = document.createElement('div');
       empty.className = 'rift71-empty';
-      empty.innerHTML='<span aria-hidden="true" class="rift71-empty-symbol">✧</span>'+
-        '<strong>EL PORTAL ESTÁ EN CALMA</strong>'+
-        '<span>Aún no hay salas públicas. Puedes abrir la primera.</span>';
+      empty.innerHTML='<span aria-hidden="true" class="rift71-empty-symbol">✦</span>'+
+        '<strong>TODAVÍA NO HAY SALAS</strong>'+
+        '<span>Abre una sala pública y que comience la pelea.</span>';
       area.appendChild(empty);
       return;
     }
     for (const item of publicRooms.slice(0, 40)) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'rift71-room-entry';
+      const avatar=document.createElement('span');
+      avatar.className='rift71-room-avatar';
+      avatar.textContent=String(item.host||'J').slice(0,1).toUpperCase();
       const name=document.createElement('strong');
       name.textContent=String(item.host||'Jugador').slice(0,20);
       const info=document.createElement('span');
       info.textContent=String(maps[item.mapId]||'ARENA')+' · '+
         String(item.players)+'/'+String(item.maxPlayers)+' JUGADORES';
       const arrow=document.createElement('b');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');
-      b.append(name,info,arrow);
+      b.append(avatar,name,info,arrow);
       b.disabled = !connected || !!room;
       b.addEventListener('click', () => send('join', { code: String(item.code) }));
       area.appendChild(b);
@@ -293,37 +296,33 @@
     root.id = 'rift71-overlay';
     root.hidden = true;
     root.innerHTML = '<div class="rift71-panel" role="dialog" aria-modal="true" aria-label="Portal multijugador Anime Rift">' +
-      '<header class="rift71-topbar"><div class="rift71-brand"><span class="rift71-mark" aria-hidden="true">◈</span>' +
-      '<span><small>PORTAL DIMENSIONAL</small><b>ANIME RIFT <em>/ ONLINE</em></b></span></div>' +
-      '<div class="rift71-top-actions"><span class="rift71-version">V71 · BETA</span>' +
+      '<header class="rift71-topbar"><div class="rift71-brand"><span class="rift71-mark" aria-hidden="true">✦</span>' +
+      '<span><small>EL PORTAL ESTÁ ABIERTO</small><b>ANIME RIFT <em>/ ONLINE</em></b></span></div>' +
+      '<div class="rift71-top-actions"><span class="rift71-version">V71</span>' +
       '<button type="button" data-rift-action="close" aria-label="Volver a elegir modo">‹ VOLVER</button></div></header>' +
-      '<div class="rift71-headline"><div class="rift71-headline-text">' +
-      '<span class="rift71-eyebrow">01 / ANTES DEL COMBATE</span>' +
-      '<h1>ABRE UNA <i>GRIETA.</i></h1>' +
-      '<p>Una arena. Hasta cinco rivales. Solo uno queda en pie.</p></div>' +
-      '<div class="rift71-orbit" aria-hidden="true"><span>AR</span></div></div>' +
       '<div class="rift71-statusline"><span class="rift71-status-led" aria-hidden="true"></span>' +
       '<p class="rift71-status" data-rift-status role="status">Conectando…</p></div>' +
       '<div class="rift71-main" data-rift-list-view>' +
       '<div class="rift71-feature-stack">' +
       '<button type="button" class="rift71-feature-card" data-rift-action="quick">' +
-      '<span class="rift71-card-index">01 / EMPAREJAMIENTO</span>' +
-      '<span class="rift71-feature-title">BUSCAR <strong>PARTIDA</strong></span>' +
-      '<span class="rift71-card-sub">Encuentra una sala pública y entra al combate.</span>' +
-      '<span class="rift71-card-footer"><span>2–5 JUGADORES</span><b aria-hidden="true">↗</b></span></button>' +
+      '<span class="rift71-card-index">EMPAREJAMIENTO · TODOS CONTRA TODOS</span>' +
+      '<span class="rift71-feature-title">BUSCAR <strong>COMBATE</strong></span>' +
+      '<span class="rift71-card-sub">Tu próximo rival está al otro lado.</span>' +
+      '<span class="rift71-card-footer"><span>ENCONTRAR RIVALES</span><b aria-hidden="true">›</b></span></button>' +
       '<div class="rift71-create-row">' +
-      '<button type="button" class="rift71-mini-card" data-rift-action="create"><small>02 / CREA TU ARENA</small>' +
-      '<strong>SALA PÚBLICA</strong><span>Que entre quien se atreva <b aria-hidden="true">↗</b></span></button>' +
-      '<button type="button" class="rift71-mini-card rift71-private-card" data-rift-action="private"><small>03 / SOLO INVITADOS</small>' +
-      '<strong>SALA PRIVADA</strong><span>Comparte un código <b aria-hidden="true">↗</b></span></button></div>' +
-      '<div class="rift71-code-entry"><label for="rift71-code"><small>04 / ¿TE INVITARON?</small>' +
-      '<strong>ENTRAR CON CÓDIGO</strong></label><div class="rift71-code-field">' +
-      '<input id="rift71-code" data-rift-join-code maxlength="6" autocomplete="off" spellcheck="false" aria-label="Código de sala" placeholder="CÓDIGO DE 6 CARACTERES">' +
-      '<button type="button" data-rift-action="join">UNIRME ↗</button></div></div></div>' +
-      '<aside class="rift71-room-board"><div class="rift71-board-top"><span class="rift71-eyebrow">SALAS ACTIVAS / PÚBLICAS</span>' +
-      '<button type="button" data-rift-action="refresh">↻ ACTUALIZAR</button></div>' +
-      '<h2>GRIETAS <i>ABIERTAS</i></h2><div class="rift71-room-list" data-rift-rooms></div>' +
-      '<div class="rift71-board-bottom">LA PRÓXIMA LEYENDA PODRÍA SER LA TUYA. <span>✦</span></div></aside></div>' +
+      '<button type="button" class="rift71-mini-card" data-rift-action="create">' +
+      '<small>ACCESO LIBRE</small><strong>SALA PÚBLICA</strong><span>Abre una sala para todos <b aria-hidden="true">›</b></span></button>' +
+      '<button type="button" class="rift71-mini-card rift71-private-card" data-rift-action="private">' +
+      '<small>SOLO INVITADOS</small><strong>SALA PRIVADA</strong><span>Comparte tu código <b aria-hidden="true">›</b></span></button></div>' +
+      '<div class="rift71-code-entry"><label for="rift71-code">' +
+      '<strong>CÓDIGO DE INVITACIÓN</strong></label><div class="rift71-code-field">' +
+      '<input id="rift71-code" data-rift-join-code maxlength="6" autocomplete="off" spellcheck="false" aria-label="Código de sala" placeholder="ESCRIBE TU CÓDIGO">' +
+      '<button type="button" data-rift-action="join">UNIRME ›</button></div></div></div>' +
+      '<aside class="rift71-room-board"><div class="rift71-board-top">' +
+      '<h2>SALAS <i>DISPONIBLES</i></h2>' +
+      '<button type="button" data-rift-action="refresh" aria-label="Actualizar salas">↻</button></div>' +
+      '<div class="rift71-room-list" data-rift-rooms></div>' +
+      '<div class="rift71-board-bottom">HASTA CINCO LUCHADORES <span>✦</span></div></aside></div>' +
       '<div class="rift71-lobby-view" data-rift-lobby-view hidden>' +
       '<div class="rift71-room-head"><span data-rift-visibility>SALA</span>' +
       '<b data-rift-code>------</b><button type="button" data-rift-action="copy">COPIAR CÓDIGO</button>' +
@@ -339,8 +338,8 @@
       '<p class="rift71-footnote" data-rift-room-note></p>' +
       '<div class="rift71-load" data-rift-load-view hidden><span data-rift-phase>CARGANDO MAPA</span>' +
       '<blockquote data-rift-quote>Que el miedo se quede fuera del portal.</blockquote></div></div>' +
-      '<footer class="rift71-footer"><span>◈ ANIME RIFT / 71</span>' +
-      '<span>CINCO VOLUNTADES. UNA SOLA GRIETA.</span><span>SIN CHAT · CUENTAS VERIFICADAS</span></footer></div>';
+      '<footer class="rift71-footer"><span>✦ ANIME RIFT / 71</span>' +
+      '<span>SOLO UNO QUEDA EN PIE.</span><span>SIN CHAT · CUENTAS VERIFICADAS</span></footer></div>';
     document.body.append(root);
     installMenuEntry();
     if(typeof MutationObserver!=='undefined'){

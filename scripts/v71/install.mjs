@@ -26,7 +26,7 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
   }
   const target = path.join(path.dirname(index), 'v71');
   mkdirSync(target, { recursive: true });
-  for (const name of ['client.js', 'v71.css', 'maps.js', 'impact.js', 'rewards.js', 'online.js']) {
+  for (const name of ['client.js', 'v71.css', 'maps.js', 'impact.js', 'rewards.js', 'online.js', 'online-backdrop.webp']) {
     copyFileSync(path.join(folder, name), path.join(target, name));
   }
   writeFileSync(path.join(target, 'config.js'),

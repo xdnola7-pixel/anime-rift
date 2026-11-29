@@ -9,6 +9,8 @@ on:
       - 'scripts/v71/online.js'
       - 'scripts/v71/client.js'
       - 'scripts/v71/v71.css'
+      - 'scripts/v71/online-backdrop.webp'
+      - 'scripts/v71/install.mjs'
       - 'scripts/v71/menu.test.mjs'
       - 'android-app/google-services.json'
 

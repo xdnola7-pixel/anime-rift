@@ -111,5 +111,8 @@ test('online lobby keeps all protocol actions and hooks after its redesign', () 
   }
   assert.match(css, /#rift71-overlay \.rift71-feature-card/);
   assert.match(css, /#rift71-overlay \.rift71-room-board/);
+  assert.match(css, /url\('online-backdrop\.webp'\)/, 'the reference artwork is used by the real game UI');
+  assert.match(client, /BUSCAR <strong>COMBATE<\/strong>/);
+  assert.match(client, /SALAS <i>DISPONIBLES<\/i>/);
   assert.match(css, /@media\(max-width:650px\)/);
 });
