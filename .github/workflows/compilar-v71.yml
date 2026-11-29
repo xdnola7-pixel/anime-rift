@@ -10,6 +10,7 @@ on:
       - 'scripts/v71/client.js'
       - 'scripts/v71/v71.css'
       - 'scripts/v71/menu.test.mjs'
+      - 'android-app/google-services.json'
 
 permissions:
   contents: read
