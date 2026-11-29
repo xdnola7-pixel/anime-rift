@@ -127,3 +127,17 @@ test('available rooms show every member photo with initials when no profile imag
   assert.match(client, /send\('avatar_update', \{ avatar \}\)/, 'updated profile pictures refresh rooms');
   assert.match(css, /#rift71-overlay \.rift71-room-portraits/, 'gallery appears in each public room card');
 });
+
+test('CPU selection remains inside its card on compact landscape layouts', () => {
+  assert.match(css, /grid-template-rows:minmax\(280px,1\.25fr\) minmax\(285px,\.75fr\)!important/);
+  assert.match(css, /#modeCpuCard[\s\S]*?min-height:285px!important/);
+  assert.match(css, /#modeCpuCard[\s\S]*?padding-bottom:18px!important/);
+  assert.match(css, /@media\(max-width:900px\)/);
+});
+
+test('lobby retains the login/network error when pressing disconnected actions', () => {
+  assert.doesNotMatch(client, /Aún no hay conexión con el servidor\. Pulsa ACTUALIZAR para reconectar/);
+  assert.match(client, /if \(!pendingConnect\) void connect\(\)/);
+  assert.match(client, /lastConnectionError \|\| 'Servidor desconectado/);
+  assert.match(client, /if \(!connected\) lastConnectionError = reason/);
+});
