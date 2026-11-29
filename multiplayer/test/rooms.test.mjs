@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RoomRegistry, RoomError, FIGHTER_COUNT, MAX_PLAYERS, MAPS } from '../rooms.mjs';
+import { RoomRegistry, RoomError, FIGHTER_COUNT, MAX_PLAYERS, MAPS, publicAvatar } from '../rooms.mjs';
 
 test('codes are unique and unreadable; room count is bounded', () => {
   const rooms = new RoomRegistry({ maxRooms: 200 });
@@ -20,6 +20,29 @@ test('public rooms show in search, private rooms only by code', () => {
   assert.equal(rooms.joinPublic('another', 'Miku').code, publicRoom.code);
   assert.throws(() => rooms.join('bot', 'AAAAAA', 'Bot'), e => e.code === 'NOT_FOUND');
   assert.throws(() => rooms.create('another', 'Miku'), e => e.code === 'ALREADY_IN_ROOM');
+});
+
+test('public rooms include profile photos of every participant with safe initials fallback', () => {
+  const rooms = new RoomRegistry();
+  const hostPhoto = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  const guestPhoto = 'data:image/jpeg;base64,/9j/4AAQSkZZZg==';
+  const { code } = rooms.create('host', 'Kaien', { avatar: hostPhoto });
+  rooms.join('guest', code, 'Rem', 'https://other-site.example/track.svg');
+  rooms.join('third', code, 'Rin', guestPhoto);
+  const [publicRoom] = rooms.publicRooms();
+  assert.deepEqual(publicRoom.members, [
+    { name: 'Kaien', avatar: hostPhoto },
+    { name: 'Rem', avatar: '' },
+    { name: 'Rin', avatar: guestPhoto },
+  ]);
+  assert.deepEqual(Object.keys(publicRoom.members[0]), ['name', 'avatar'], 'no Firebase UID is exposed');
+  assert.equal(publicAvatar('data:image/svg+xml;base64,c3Zn'), '');
+  assert.equal(publicAvatar('data:image/jpeg;base64,' + 'a'.repeat(4096)), '');
+  rooms.updateAvatar('guest', guestPhoto);
+  assert.equal(rooms.publicRooms()[0].members[1].avatar, guestPhoto);
+  assert.equal(rooms.updateAvatar('not-in-a-room', guestPhoto), null);
+  const privateRoom = rooms.create('private', 'Yuki', { visibility: 'private', avatar: hostPhoto });
+  assert.ok(!rooms.publicRooms().some(room => room.code === privateRoom.code));
 });
 
 test('one public room holds five fighters and rejects the sixth', () => {

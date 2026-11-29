@@ -4,6 +4,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const FIGHTER_COUNT = 118;
 export const MAX_PLAYERS = 5;
 export const MAPS = Object.freeze(['neo_tokio', 'templo_sakura', 'el_vacio']);
+export const MAX_AVATAR_CHARS = 4096;
 
 export class RoomError extends Error {
   constructor(code, message) {
@@ -20,6 +21,12 @@ function roomCode() {
 function displayName(value) {
   if (typeof value !== 'string') return 'Jugador';
   return value.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Jugador';
+}
+
+// Only tiny JPEG thumbnails, not full gallery images or external tracking URLs.
+export function publicAvatar(value) {
+  return typeof value === 'string' && value.length <= MAX_AVATAR_CHARS &&
+    /^data:image\/jpeg;base64,[a-z\d+/]+={0,2}$/i.test(value) ? value : '';
 }
 
 export class RoomRegistry {
@@ -42,7 +49,7 @@ export class RoomRegistry {
     return room;
   }
 
-  create(id, name, { visibility = 'public' } = {}) {
+  create(id, name, { visibility = 'public', avatar = '' } = {}) {
     if (this.membership.has(id)) throw new RoomError('ALREADY_IN_ROOM', 'Sal de tu sala actual.');
     if (this.rooms.size >= this.maxRooms) throw new RoomError('SERVER_FULL', 'Hay demasiadas salas. Inténtalo luego.');
     if (!['public', 'private'].includes(visibility)) throw new RoomError('BAD_VISIBILITY', 'Tipo de sala inválido.');
@@ -52,7 +59,8 @@ export class RoomRegistry {
       code, visibility, hostId: id, mapId: MAPS[0], phase: 'lobby', started: false,
       matchId: null, seed: null, createdAt: ++this.created,
       maxPlayers: this.maxPlayers,
-      players: new Map([[id, { id, name: displayName(name), fighter: null, ready: false, loaded: false }]]),
+      players: new Map([[id, { id, name: displayName(name), avatar: publicAvatar(avatar),
+        fighter: null, ready: false, loaded: false }]]),
     };
     this.rooms.set(code, room);
     this.membership.set(id, code);
@@ -68,10 +76,11 @@ export class RoomRegistry {
       .map(room => ({
         code: room.code, host: room.players.get(room.hostId)?.name || 'Jugador',
         mapId: room.mapId, players: room.players.size, maxPlayers: room.maxPlayers,
+        members: [...room.players.values()].map(p => ({ name: p.name, avatar: p.avatar })),
       }));
   }
 
-  join(id, code, name) {
+  join(id, code, name, avatar = '') {
     if (this.membership.has(id)) throw new RoomError('ALREADY_IN_ROOM', 'Sal de tu sala actual.');
     if (typeof code !== 'string' || !/^[A-HJ-NP-Z2-9]{6}$/.test(code.trim().toUpperCase())) {
       throw new RoomError('BAD_CODE', 'El código debe tener seis caracteres.');
@@ -80,16 +89,25 @@ export class RoomRegistry {
     if (!room) throw new RoomError('NOT_FOUND', 'No encontramos esa sala.');
     if (room.players.size >= room.maxPlayers) throw new RoomError('FULL', 'La sala está llena (5/5).');
     if (room.phase !== 'lobby') throw new RoomError('IN_PROGRESS', 'La partida ya comenzó.');
-    room.players.set(id, { id, name: displayName(name), fighter: null, ready: false, loaded: false });
+    room.players.set(id, { id, name: displayName(name), avatar: publicAvatar(avatar),
+      fighter: null, ready: false, loaded: false });
     this.membership.set(id, room.code);
     this.resetReady(room);
     return this.snapshot(room);
   }
 
-  joinPublic(id, name) {
+  joinPublic(id, name, avatar = '') {
     const room = this.publicRooms(1)[0];
     if (!room) throw new RoomError('NO_PUBLIC_ROOMS', 'No hay salas libres. Crea la primera.');
-    return this.join(id, room.code, name);
+    return this.join(id, room.code, name, avatar);
+  }
+
+  updateAvatar(id, avatar) {
+    const code = this.membership.get(id);
+    if (!code) return null;
+    const room = this.findMember(id);
+    room.players.get(id).avatar = publicAvatar(avatar);
+    return this.snapshot(room);
   }
 
   resetReady(room) {

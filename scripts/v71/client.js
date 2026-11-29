@@ -27,6 +27,49 @@
   const identity = () => window.AnimeRiftV69?.getIdentity?.();
   const $ = selector => root?.querySelector(selector);
 
+  // Share only a tiny thumbnail of the photo the player chose for their
+  // account. The full gallery photo stays on the player's device/Firebase.
+  function safeAvatar(value) {
+    return typeof value === 'string' && value.length <= 4096 &&
+      /^data:image\/jpeg;base64,[a-z\d+/]+={0,2}$/i.test(value) ? value : '';
+  }
+  async function loadMyAvatar() {
+    const getProfile = window.AnimeRiftGoogleNative?.getProfile;
+    if (typeof getProfile !== 'function') return '';
+    try {
+      const profile = await Promise.race([
+        getProfile.call(window.AnimeRiftGoogleNative),
+        new Promise(resolve => setTimeout(() => resolve(null), 3000)),
+      ]);
+      const raw = profile?.avatar;
+      if (typeof raw !== 'string' || raw.length > 48000 ||
+          !/^data:image\/jpeg;base64,[a-z\d+/]+={0,2}$/i.test(raw)) return '';
+      const photo = new Image();
+      await Promise.race([
+        new Promise((resolve, reject) => {
+          photo.onload = resolve;
+          photo.onerror = reject;
+          photo.src = raw;
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Avatar timeout')), 2000)),
+      ]);
+      const side = Math.min(photo.naturalWidth, photo.naturalHeight);
+      if (!side) return '';
+      for (const size of [64, 48, 36, 28]) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const context = canvas.getContext('2d');
+        if (!context) return '';
+        context.drawImage(photo,
+          (photo.naturalWidth - side) / 2, (photo.naturalHeight - side) / 2, side, side,
+          0, 0, size, size);
+        const thumb = safeAvatar(canvas.toDataURL('image/jpeg', 0.58));
+        if (thumb) return thumb;
+      }
+    } catch { /* Account images are optional. */ }
+    return '';
+  }
+
   function note(message, isError = false) {
     lastMessage = String(message || '');
     const node = $('[data-rift-status]');
@@ -63,10 +106,11 @@
     try {
       const token = await window.AnimeRiftGoogleNative.getMultiplayerToken();
       if (!token || typeof token !== 'string') throw new Error('No recibimos la sesión.');
+      const avatar = await loadMyAvatar();
       socket = new WebSocket(serverUrl);
       socket.addEventListener('open', () => {
         // ID token only in the encrypted WebSocket message, never in URL or storage.
-        socket.send(JSON.stringify({ type: 'auth', token, name: user.name || 'Jugador' }));
+        socket.send(JSON.stringify({ type: 'auth', token, name: user.name || 'Jugador', avatar }));
         note('Conectando con el servidor de salas…');
       });
       socket.addEventListener('message', event => {
@@ -150,16 +194,37 @@
     for (const item of publicRooms.slice(0, 40)) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'rift71-room-entry';
-      const avatar=document.createElement('span');
-      avatar.className='rift71-room-avatar';
-      avatar.textContent=String(item.host||'J').slice(0,1).toUpperCase();
+      const portraits = document.createElement('div');
+      portraits.className = 'rift71-room-portraits';
+      portraits.setAttribute('aria-label', 'Fotos de perfil de los jugadores en la sala');
+      const members = Array.isArray(item.members) && item.members.length ? item.members.slice(0, 5) :
+        [{ name: item.host || 'Jugador', avatar: '' }];
+      for (const member of members) {
+        const avatar = document.createElement('span');
+        avatar.className = 'rift71-room-avatar';
+        const playerName = String(member?.name || 'Jugador').slice(0, 20);
+        const thumbnail = safeAvatar(member?.avatar);
+        avatar.title = playerName;
+        if (thumbnail) {
+          const image = document.createElement('img');
+          image.src = thumbnail;
+          image.alt = 'Foto de perfil de ' + playerName;
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          avatar.appendChild(image);
+        } else {
+          avatar.textContent = playerName.slice(0, 1).toUpperCase();
+          avatar.setAttribute('aria-label', 'Avatar de ' + playerName);
+        }
+        portraits.appendChild(avatar);
+      }
       const name=document.createElement('strong');
       name.textContent=String(item.host||'Jugador').slice(0,20);
       const info=document.createElement('span');
       info.textContent=String(maps[item.mapId]||'ARENA')+' · '+
         String(item.players)+'/'+String(item.maxPlayers)+' JUGADORES';
       const arrow=document.createElement('b');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');
-      b.append(avatar,name,info,arrow);
+      b.append(portraits,name,info,arrow);
       b.disabled = !connected || !!room;
       b.addEventListener('click', () => send('join', { code: String(item.code) }));
       area.appendChild(b);
@@ -186,6 +251,21 @@
       const p = room.players[i];
       const item = document.createElement('div');
       item.className = 'rift71-player' + (p?.id === playerId ? ' mine' : '');
+      if (p) {
+        const portrait = document.createElement('div');
+        portrait.className = 'rift71-member-avatar';
+        const thumbnail = safeAvatar(p.avatar);
+        if (thumbnail) {
+          const image = document.createElement('img');
+          image.src = thumbnail;
+          image.alt = 'Foto de perfil de ' + p.name;
+          portrait.appendChild(image);
+        } else {
+          portrait.textContent = String(p.name || 'J').slice(0, 1).toUpperCase();
+          portrait.setAttribute('aria-label', 'Avatar de ' + p.name);
+        }
+        item.appendChild(portrait);
+      }
       const title = document.createElement('strong');
       title.textContent = p ? (p.name + (p.id === room.hostId ? ' ★' : '')) : 'ESPERANDO RIVAL';
       const detail = document.createElement('span');
@@ -255,6 +335,9 @@
     if (!root) return;
     root.hidden = false;
     root.classList.add('open');
+    if (connected) loadMyAvatar().then(avatar => {
+      if (connected) send('avatar_update', { avatar });
+    });
     connect();
   }
   function close() {

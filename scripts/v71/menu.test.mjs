@@ -116,3 +116,14 @@ test('online lobby keeps all protocol actions and hooks after its redesign', () 
   assert.match(client, /SALAS <i>DISPONIBLES<\/i>/);
   assert.match(css, /@media\(max-width:650px\)/);
 });
+
+test('available rooms show every member photo with initials when no profile image exists', () => {
+  assert.match(client, /AnimeRiftGoogleNative\?\.getProfile/, 'account photo is loaded from Firebase');
+  assert.match(client, /canvas\.toDataURL\('image\/jpeg'/, 'only a thumbnail is shared');
+  assert.match(client, /type: 'auth', token, name: user\.name \|\| 'Jugador', avatar/, 'the photo accompanies the verified session');
+  assert.match(client, /item\.members\.slice\(0, 5\)/, 'five participants are supported');
+  assert.match(client, /image\.alt = 'Foto de perfil de '/, 'real photos are accessible');
+  assert.match(client, /avatar\.textContent = playerName\.slice\(0, 1\)/, 'missing photos use initials');
+  assert.match(client, /send\('avatar_update', \{ avatar \}\)/, 'updated profile pictures refresh rooms');
+  assert.match(css, /#rift71-overlay \.rift71-room-portraits/, 'gallery appears in each public room card');
+});

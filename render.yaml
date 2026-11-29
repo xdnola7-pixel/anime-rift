@@ -1,0 +1,20 @@
+# Anime Rift V71 · Public WebSocket lobby (single in-memory instance).
+# The Firebase service account is a Render Secret File named firebase-admin.json.
+# Never commit that JSON or place it inside the APK/EXE.
+services:
+  - type: web
+    name: anime-rift-v71-online
+    runtime: docker
+    plan: free
+    branch: v71-multijugador
+    rootDir: multiplayer
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: RIFT_HOST
+        value: 0.0.0.0
+      - key: FIREBASE_PROJECT_ID
+        value: anime-rift-c8684
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/firebase-admin.json

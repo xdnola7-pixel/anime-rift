@@ -27,12 +27,12 @@ function peer(port, name) {
   const send = (type, options = {}) => ws.send(JSON.stringify({ type, ...options }));
   return {
     ws, wait, send, name,
-    async open() {
+    async open(avatar = '') {
       await new Promise((resolve, reject) => {
         ws.once('open', resolve); ws.once('error', reject);
       });
       const welcome = wait('welcome');
-      send('auth', { token: 'valid-' + name.padEnd(55, 'a'), name });
+      send('auth', { token: 'valid-' + name.padEnd(55, 'a'), name, avatar });
       return welcome;
     },
   };
@@ -91,6 +91,38 @@ test('WebSocket online lobby verifies Firebase, starts 3-player loading, relays 
       m.phase === 'lobby')).started, false);
   } finally {
     for (const player of players) player.ws.terminate();
+    await app.close();
+  }
+});
+
+test('room discovery broadcasts verified players\' JPEG thumbnails and changes', async () => {
+  const app = await createRiftServer({
+    port: 0,
+    verifyToken: async token => ({ uid: token, name: token.includes('host') ? 'Kaien' : 'Rem' }),
+  });
+  const host = peer(app.port, 'host');
+  const guest = peer(app.port, 'guest');
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  try {
+    await host.open(photo);
+    await guest.open();
+    host.send('create', { visibility: 'public' });
+    const room = await host.wait('room');
+    const firstList = await guest.wait('rooms', m => m.rooms.some(r => r.code === room.code));
+    assert.deepEqual(firstList.rooms[0].members, [{ name: 'Kaien', avatar: photo }]);
+    guest.send('join', { code: room.code });
+    await guest.wait('room', m => m.players.length === 2);
+    guest.send('avatar_update', { avatar: photo });
+    const updated = await host.wait('rooms', m =>
+      m.rooms.some(r => r.code === room.code && r.members[1]?.avatar === photo));
+    assert.equal(updated.rooms[0].members.length, 2);
+    assert.deepEqual(updated.rooms[0].members.map(p => p.name), ['Kaien', 'Rem']);
+    guest.send('avatar_update', { avatar: 'https://third-party.example/tracker.svg' });
+    const rejected = await host.wait('rooms', m =>
+      m.rooms.some(r => r.code === room.code && r.members[1]?.avatar === ''));
+    assert.equal(rejected.rooms[0].members[1].avatar, '');
+  } finally {
+    host.ws.terminate(); guest.ws.terminate();
     await app.close();
   }
 });

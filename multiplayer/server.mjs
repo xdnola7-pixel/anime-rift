@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
-import { RoomError, RoomRegistry, FIGHTER_COUNT, MAX_PLAYERS } from './rooms.mjs';
+import { RoomError, RoomRegistry, FIGHTER_COUNT, MAX_PLAYERS, publicAvatar } from './rooms.mjs';
 
 const MAX_CONNECTIONS = 250;
 const AUTH_TIMEOUT_MS = 12_000;
@@ -50,7 +50,7 @@ export async function createRiftServer({
     res.end(JSON.stringify({ status: 'ok', rooms: rooms.size, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS }));
   });
   const wss = new WebSocketServer({
-    server, maxPayload: 4096, perMessageDeflate: false, clientTracking: true,
+    server, maxPayload: 16384, perMessageDeflate: false, clientTracking: true,
   });
 
   function send(ws, data) {
@@ -82,6 +82,7 @@ export async function createRiftServer({
     const id = randomUUID();
     let uid = null;
     let name = 'Jugador';
+    let avatar = '';
     let authenticating = false;
     let closed = false;
     let counted = 0;
@@ -118,6 +119,7 @@ export async function createRiftServer({
           uid = verified.uid;
           // Firebase identity takes priority over a client-supplied nickname.
           name = cleanName(verified.name || message.name || 'Jugador');
+          avatar = publicAvatar(message.avatar);
           const existing = identities.get(uid);
           if (existing && existing !== ws) existing.close(1008, 'Account connected elsewhere');
           identities.set(uid, ws);
@@ -136,13 +138,17 @@ export async function createRiftServer({
         if (message.type === 'list') {
           send(ws, { type: 'rooms', rooms: rooms.publicRooms() });
         } else if (message.type === 'create') {
-          broadcast(rooms.create(id, name, { visibility: message.visibility }));
+          broadcast(rooms.create(id, name, { visibility: message.visibility, avatar }));
           lobbyList();
         } else if (message.type === 'join') {
-          broadcast(rooms.join(id, message.code, name));
+          broadcast(rooms.join(id, message.code, name, avatar));
           lobbyList();
         } else if (message.type === 'quick_join') {
-          broadcast(rooms.joinPublic(id, name));
+          broadcast(rooms.joinPublic(id, name, avatar));
+          lobbyList();
+        } else if (message.type === 'avatar_update') {
+          avatar = publicAvatar(message.avatar);
+          broadcast(rooms.updateAvatar(id, avatar));
           lobbyList();
         } else if (message.type === 'select') {
           broadcast(rooms.select(id, message.fighter));
