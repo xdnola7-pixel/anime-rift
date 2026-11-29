@@ -127,3 +127,36 @@ test('disconnecting the host resets a running room and assigns a new one', () =>
   assert.equal(rooms.leave('guest'), null);
   assert.equal(rooms.size, 0);
 });
+
+test('host announces winner; both players return to the SAME private lobby for a rematch', () => {
+  const rooms = new RoomRegistry();
+  const { code } = rooms.create('host', 'Kaien', { visibility: 'private' });
+  rooms.join('friend', code, 'Rem');
+  rooms.select('host', 0);
+  rooms.select('friend', 1);
+  const loading = (rooms.ready('host', true), rooms.ready('friend', true));
+  rooms.loaded('host'); rooms.loaded('friend');
+  assert.throws(() => rooms.finish('friend', loading.matchId, 'friend'), e => e.code === 'NOT_HOST');
+  assert.throws(() => rooms.finish('host', loading.matchId, 'outsider'), e => e.code === 'BAD_WINNER');
+  assert.throws(() => rooms.finish('host', 'other-match', 'host'), e => e.code === 'BAD_MATCH');
+  const result = rooms.finish('host', loading.matchId, 'friend');
+  assert.equal(result.phase, 'results');
+  assert.equal(result.winnerId, 'friend');
+  assert.throws(() => rooms.ready('host', true), e => e.code === 'IN_PROGRESS');
+  assert.throws(() => rooms.join('third', code, 'Gojo'), e => e.code === 'IN_PROGRESS');
+  assert.throws(() => rooms.finish('host', loading.matchId, 'friend'), e => e.code === 'BAD_MATCH');
+  const back = rooms.returnToLobby('friend');
+  assert.equal(back.phase, 'lobby');
+  assert.equal(back.code, code);
+  assert.equal(back.visibility, 'private');
+  assert.equal(back.matchId, null);
+  assert.equal(back.winnerId, null);
+  assert.equal(back.players.length, 2);
+  assert.ok(back.players.every(p => !p.ready && p.fighter !== null));
+  assert.throws(() => rooms.returnToLobby('host'), e => e.code === 'NOT_FINISHED');
+  rooms.ready('host', true);
+  const again = rooms.ready('friend', true);
+  assert.equal(again.phase, 'loading');
+  assert.notEqual(again.matchId, loading.matchId);
+});
+
