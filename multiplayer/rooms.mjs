@@ -57,7 +57,7 @@ export class RoomRegistry {
     do { code = this.newCode(); } while (this.rooms.has(code));
     const room = {
       code, visibility, hostId: id, mapId: MAPS[0], phase: 'lobby', started: false,
-      matchId: null, seed: null, createdAt: ++this.created,
+      matchId: null, seed: null, winnerId: null, createdAt: ++this.created,
       maxPlayers: this.maxPlayers,
       players: new Map([[id, { id, name: displayName(name), avatar: publicAvatar(avatar),
         fighter: null, ready: false, loaded: false }]]),
@@ -146,6 +146,7 @@ export class RoomRegistry {
       room.phase = 'loading';
       room.matchId = randomBytes(8).toString('hex');
       room.seed = randomInt(0x7fffffff);
+      room.winnerId = null;
     }
     return this.snapshot(room);
   }
@@ -181,6 +182,36 @@ export class RoomRegistry {
     return { to: recipients, from: id, kind, payload };
   }
 
+  // The authoritative host declares the final survivor. Firebase-verified
+  // peers may request a return, but never forge another player's victory.
+  finish(id, matchId, winnerId) {
+    const room = this.findMember(id);
+    if (id !== room.hostId) throw new RoomError('NOT_HOST', 'Solo el anfitrión cierra el combate.');
+    if (room.phase !== 'playing' || room.matchId !== matchId) {
+      throw new RoomError('BAD_MATCH', 'Esta partida ya terminó o cambió.');
+    }
+    if (winnerId !== 'EMPATE' && !room.players.has(winnerId)) {
+      throw new RoomError('BAD_WINNER', 'Ganador inválido para esta sala.');
+    }
+    room.phase = 'results';
+    room.winnerId = winnerId;
+    return this.snapshot(room);
+  }
+
+  returnToLobby(id) {
+    const room = this.findMember(id);
+    if (room.phase !== 'results') {
+      throw new RoomError('NOT_FINISHED', 'El combate todavía no terminó.');
+    }
+    room.phase = 'lobby';
+    room.started = false;
+    room.matchId = null;
+    room.seed = null;
+    room.winnerId = null;
+    this.resetReady(room);
+    return this.snapshot(room);
+  }
+
   leave(id) {
     const code = this.membership.get(id);
     if (!code) return null;
@@ -201,6 +232,7 @@ export class RoomRegistry {
       room.started = false;
       room.matchId = null;
       room.seed = null;
+      room.winnerId = null;
       if (hostLeft) room.hostId = [...room.players.keys()][0];
       this.resetReady(room);
     }
@@ -213,8 +245,10 @@ export class RoomRegistry {
     return {
       code: room.code, visibility: room.visibility, hostId: room.hostId,
       mapId: room.mapId, phase: room.phase, started: room.started,
-      matchId: room.matchId, seed: room.seed, maxPlayers: room.maxPlayers,
+      matchId: room.matchId, seed: room.seed, winnerId: room.winnerId,
+      maxPlayers: room.maxPlayers,
       players: [...room.players.values()].map(p => ({ ...p })),
     };
   }
 }
+
