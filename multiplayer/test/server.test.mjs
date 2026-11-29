@@ -90,6 +90,21 @@ test('WebSocket online lobby verifies Firebase, starts 3-player loading, relays 
     assert.equal((await third.wait('relay', m => m.kind === 'state')).payload.tick, 1);
     guest.send('relay', { kind: 'input', payload: { left: true } });
     assert.deepEqual((await host.wait('relay', m => m.kind === 'input')).payload, { left: true });
+    guest.send('finish', { matchId: (await guest.wait('room', m => m.phase === 'playing')).matchId,
+      winnerId: guest.playerId });
+    assert.equal((await guest.wait('error', m => m.code === 'NOT_HOST')).code, 'NOT_HOST');
+    const active = (await host.wait('room', m => m.phase === 'playing')).matchId;
+    host.send('finish', { matchId: active, winnerId: guest.playerId });
+    for (const p of players) {
+      const result = await p.wait('match_result');
+      assert.equal(result.winnerId, guest.playerId);
+      assert.equal((await p.wait('room', m => m.phase === 'results')).winnerId, guest.playerId);
+    }
+    third.send('return');
+    for (const p of players) {
+      const back = await p.wait('room', m => m.phase === 'lobby' && m.players.length === 3);
+      assert.ok(back.players.every(x => !x.ready));
+    }
     host.send('leave');
     await host.wait('left');
     assert.equal((await guest.wait('room', m => m.hostId === guest.playerId &&
@@ -152,3 +167,4 @@ test('connections without valid Firebase tokens cannot access rooms', async () =
     await app.close();
   }
 });
+
