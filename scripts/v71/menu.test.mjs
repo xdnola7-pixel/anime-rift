@@ -10,7 +10,8 @@ function element() {
   const listeners = new Map();
   const classes = new Set();
   return {
-    dataset: {}, style: {}, children: [], value: '', hidden: false,
+    dataset: {}, style: { setProperty(name, value) { this[name] = value; } },
+    children: [], value: '', hidden: false,
     classList: {
       add(name) { classes.add(name); },
       remove(name) { classes.delete(name); },
@@ -28,18 +29,15 @@ function element() {
 }
 
 test('multiplayer is a working card within JUGAR, not a floating overlay shortcut', () => {
-  const card = element();
-  card.classList.add('locked');
-  card['aria-disabled'] = 'true';
+  const placeholder = element();
+  placeholder.classList.add('locked');
   const label = element();
-  label.closest = selector => selector === '.modeCard' ? card : null;
-  const badge = element();
-  const description = element();
-  const controls = element();
-  const parts = new Map([
-    ['.soonBadge', badge], ['.modeDesc', description], ['.modeControls', controls],
-  ]);
-  card.querySelector = selector => parts.get(selector);
+  label.closest = selector => selector === '.modeCard' ? placeholder : null;
+  const grid = element();
+  grid.children.push(placeholder);
+  let legacyInDom = false;
+  grid.querySelector = selector => grid.children.find(x => selector === '#rift71-mode-card' && x.id === 'rift71-mode-card');
+  grid.querySelectorAll = selector => selector === '[data-i18n="modeMulti"]' && legacyInDom ? [label] : [];
 
   const root = element();
   root.querySelector = selector => {
@@ -49,43 +47,58 @@ test('multiplayer is a working card within JUGAR, not a floating overlay shortcu
   root.parts = new Map();
   const document = {
     readyState: 'complete', activeElement: null,
-    querySelector: selector => selector === '#screen-mode [data-i18n="modeMulti"]' ? label : null,
+    querySelector: selector => selector === '#screen-mode .modeGrid' ? grid : null,
     createElement: tag => tag === 'section' ? root : element(),
     body: element(),
     addEventListener() {},
   };
+  let mutationCallback;
+  class MutationObserver {
+    constructor(callback) { mutationCallback = callback; }
+    observe() {}
+  }
   const window = {
     AnimeRiftMultiplayerConfig: {},
     addEventListener() {},
     dispatchEvent() {},
   };
-  vm.runInNewContext(client, { document, window, navigator: {}, setTimeout, clearInterval });
+  vm.runInNewContext(client, { document, window, MutationObserver, navigator: {}, setTimeout, clearInterval });
 
+  const card = grid.querySelector('#rift71-mode-card');
+  assert.ok(card, 'a real card appears even if the original MULTIJUGADOR entry does not exist');
   assert.equal(card.id, 'rift71-mode-card');
-  assert.equal(card.dataset.rift71Entry, 'ready');
-  assert.equal(card.classList.contains('locked'), false);
-  assert.equal(card['aria-disabled'], undefined);
-  assert.equal(card.role, 'button');
-  assert.equal(card.tabindex, '0');
-  assert.equal(badge.textContent, 'BETA ONLINE');
-  assert.match(description.textContent, /cinco luchadores/i);
-  assert.equal(controls.children.length, 1);
-  assert.match(controls.children[0].textContent, /ABRIR PORTAL/);
+  assert.equal(card.type, 'button');
+  assert.equal(card.className, 'rift71-play-card');
+  assert.match(card.innerHTML, /MULTI<b>JUGADOR/);
+  assert.match(card.innerHTML, /ABRIR PORTAL/);
   assert.equal(root.hidden, true);
 
-  card.fire('click', { target: { closest: () => null } });
+  card.fire('click');
   assert.equal(root.hidden, false);
   assert.equal(root.classList.contains('open'), true);
   window.AnimeRiftV71.close();
   assert.equal(root.hidden, true);
 
-  let stopped = false;
-  controls.children[0].fire('click', { stopPropagation() { stopped = true; } });
-  assert.equal(stopped, true);
+  legacyInDom = true;
+  mutationCallback();
+  assert.equal(placeholder.hidden, true, 'obsolete entry is hidden if added later');
+  assert.equal(placeholder.style.display, 'none');
+
+  // Simulate the game replacing the mode selection panel after startup.
+  grid.replaceChildren(placeholder);
+  mutationCallback();
+  const rebuilt = grid.querySelector('#rift71-mode-card');
+  assert.ok(rebuilt, 'the card returns after a game UI rebuild');
+  assert.notEqual(rebuilt, card);
+  mutationCallback();
+  assert.equal(grid.children.filter(x => x.id === 'rift71-mode-card').length, 1);
+  rebuilt.fire('click');
   assert.equal(root.hidden, false);
   assert.equal(document.body.children.includes(root), true);
   assert.doesNotMatch(client, /createElement\(['"]button['"]\);\s*openButton/);
   assert.match(css, /#rift71-open\s*\{display:none!important\}/);
+  assert.match(css, /grid-template-columns:minmax\(0,1\.58fr\).*minmax\(0,1fr\)!important/);
+  assert.match(css, /#screen-mode #rift71-mode-card/);
 });
 
 test('online lobby keeps all protocol actions and hooks after its redesign', () => {

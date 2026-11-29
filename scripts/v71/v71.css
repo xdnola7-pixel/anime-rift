@@ -513,3 +513,103 @@ body.v45 #screen-mode #rift71-mode-card:is(:hover,:focus-visible){
   #rift71-overlay .rift71-feature-card,#rift71-overlay .rift71-mini-card,
   body.v45 #screen-mode #rift71-mode-card{transition:none!important}
 }
+
+/* V71.3: the V62 Play screen has a large Story poster above two cards.
+   The old locked multiplayer markup is not in the visible V62 layout.
+   Give Online its own real grid slot beside CPU and Training. */
+body.v62 #screen-mode .modeGrid,
+body.v45.v46.v62 #screen-mode .modeGrid{
+  grid-template-columns:minmax(0,1.58fr) minmax(0,1.07fr) minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1.25fr) minmax(0,.75fr)!important;
+  gap:clamp(7px,1vw,14px)!important;
+}
+body.v62 #screen-mode #modeStoryCard{
+  grid-column:1/-1!important;grid-row:1!important;
+}
+body.v62 #screen-mode #modeCpuCard{
+  grid-column:1!important;grid-row:2!important;
+}
+body.v62 #screen-mode #modeTrainCard{
+  grid-column:2!important;grid-row:2!important;
+}
+body.v62 #screen-mode #modeTrainCard .modeTitle{
+  font-size:clamp(19px,2.1vw,25px)!important;overflow-wrap:anywhere;
+}
+body.v62 #screen-mode #modeTrainCard .modeHead{flex-wrap:wrap!important}
+body.v62 #screen-mode #modeTrainCard .liveBadge{font-size:8px!important;padding:2px 6px!important}
+body.v62 #screen-mode #modeTrainCard .modeDesc{
+  font-size:clamp(10px,1vw,12px)!important;line-height:1.35!important;
+}
+body #screen-mode #rift71-mode-card,
+body.v45.v46.v62 #screen-mode #rift71-mode-card{
+  position:relative!important;isolation:isolate;display:flex!important;
+  flex-direction:column!important;justify-content:space-between!important;
+  align-items:stretch!important;min-width:0!important;min-height:0!important;
+  height:100%!important;max-height:100%!important;
+  grid-column:3!important;grid-row:2!important;
+  margin:0!important;padding:clamp(10px,1.5vw,19px)!important;
+  border:1px solid #d5a2f2!important;border-top:4px solid #ffe6b3!important;
+  border-radius:14px!important;clip-path:none!important;
+  background:radial-gradient(circle at 88% 27%,#e087fb68,transparent 45%),
+    linear-gradient(128deg,#442061f7,#21103bec 64%,#190c34ef)!important;
+  box-shadow:inset 0 0 25px #bd7aff2a,0 8px 28px #080414bd!important;
+  color:#fff7ed!important;text-align:left!important;overflow:hidden!important;
+  cursor:pointer!important;font-family:RiftBody,system-ui,sans-serif!important;
+  transition:transform .2s,box-shadow .2s!important;
+}
+body #screen-mode #rift71-mode-card::before,
+body #screen-mode #rift71-mode-card::after{display:none!important}
+body #screen-mode #rift71-mode-card:hover,
+body #screen-mode #rift71-mode-card:focus-visible{
+  transform:translateY(-3px)!important;
+  box-shadow:0 0 27px #d57bff94,inset 0 0 24px #e6aeff30!important;
+}
+body #screen-mode #rift71-mode-card:focus-visible{outline:3px solid #fff0c4!important;outline-offset:2px}
+#rift71-mode-card .rift71-play-kicker{
+  display:flex;justify-content:space-between;align-items:center;gap:5px;
+  color:#ffdfa7;font:900 clamp(8px,.9vw,10px) RiftBody,sans-serif;letter-spacing:.08em;
+}
+#rift71-mode-card .rift71-play-kicker small{
+  padding:3px 5px;border:1px solid #e8bbe3;color:#fbe3fd;
+  background:#8d3fa74d;font-size:8px;white-space:nowrap;
+}
+#rift71-mode-card .rift71-play-title{
+  display:flex;flex-direction:column;margin:7px 0 3px;white-space:nowrap;
+  font:italic 900 clamp(22px,2.7vw,33px)/.91 RiftDisplay,Impact,sans-serif;
+  letter-spacing:-.04em;text-shadow:0 3px 12px #15021e;
+}
+#rift71-mode-card .rift71-play-title b{
+  color:#ebbbff;font:inherit;letter-spacing:.015em;
+}
+#rift71-mode-card .rift71-play-desc{
+  margin:3px 0 10px;color:#dfcce9;font:650 clamp(10px,.95vw,12px)/1.4 RiftBody,sans-serif;
+}
+#rift71-mode-card .rift71-play-action{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:8px 10px;background:linear-gradient(90deg,#fff3d6,#e9b5ff);
+  color:#2a1239;font:900 clamp(10px,1.1vw,13px) RiftBody,sans-serif;
+  letter-spacing:.045em;white-space:nowrap;
+}
+#rift71-mode-card .rift71-play-action b{font-size:21px;line-height:1}
+@media(max-width:900px){
+  body.v62 #screen-mode .modeGrid,
+  body.v45.v46.v62 #screen-mode .modeGrid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:auto auto auto!important;
+    overflow-y:auto!important;align-content:start!important;
+  }
+  body.v62 #screen-mode #modeCpuCard{grid-column:1!important;grid-row:2!important}
+  body.v62 #screen-mode #modeTrainCard{grid-column:2!important;grid-row:2!important}
+  body #screen-mode #rift71-mode-card,
+  body.v45.v46.v62 #screen-mode #rift71-mode-card{
+    grid-column:1/-1!important;grid-row:3!important;
+    min-height:125px!important;height:auto!important;flex-direction:row!important;
+    flex-wrap:wrap!important;align-items:center!important;column-gap:14px!important;
+  }
+  #rift71-mode-card .rift71-play-title{flex-direction:row;gap:3px;margin:4px 0}
+  #rift71-mode-card .rift71-play-desc{width:100%;order:2;margin:0}
+  #rift71-mode-card .rift71-play-action{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  body #screen-mode #rift71-mode-card{transition:none!important}
+}

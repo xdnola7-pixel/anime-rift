@@ -21,7 +21,7 @@
   const serverUrl = typeof config.serverUrl === 'string' ? config.serverUrl.trim() : '';
   const validUrl = /^wss:\/\/[^\s/?#]+(?:\/[^\s?#]*)?$/.test(serverUrl) ||
     /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?:\/[^\s?#]*)?$/.test(serverUrl);
-  let root, modeCard, socket, playerId = null, room = null, publicRooms = [];
+  let root, socket, playerId = null, room = null, publicRooms = [];
   let quoteTimer = null, loadingMatch = null, connected = false;
   let pendingConnect = false, lastMessage = '';
   const identity = () => window.AnimeRiftV69?.getIdentity?.();
@@ -260,40 +260,32 @@
     // Keep room connection alive while the player navigates menus.
   }
   function installMenuEntry() {
-    const label = document.querySelector('#screen-mode [data-i18n="modeMulti"]');
-    const card = label?.closest('.modeCard');
-    if (!card) return false;
-    if (card.dataset.rift71Entry === 'ready') return true;
-    modeCard = card;
-    card.id = 'rift71-mode-card';
-    card.classList.remove('locked');
-    card.removeAttribute('aria-disabled');
-    card.dataset.rift71Entry = 'ready';
-    card.setAttribute('role','button');
-    card.setAttribute('tabindex','0');
-    card.setAttribute('aria-label','Multijugador. Buscar o crear salas online');
-    label.textContent = 'MULTIJUGADOR';
-    const badge=card.querySelector('.soonBadge');
-    if(badge){badge.className='liveBadge rift71-beta-badge';badge.textContent='BETA ONLINE';}
-    const desc=card.querySelector('.modeDesc');
-    if(desc)desc.textContent='Entra a la arena con hasta cinco luchadores. Crea una sala, invita a tus rivales y pelea por ser el último en pie.';
-    const controls=card.querySelector('.modeControls');
-    if(controls){
-      controls.replaceChildren();
-      const button=document.createElement('button');
-      button.className='fgBtn small cta rift71-enter-btn';
-      button.type='button';
-      button.textContent='ABRIR PORTAL  ›';
-      controls.appendChild(button);
-      button.addEventListener('click',event=>{event.stopPropagation();open();});
+    const grid=document.querySelector('#screen-mode .modeGrid');
+    if(!grid)return false;
+    // The V62 mode screen shows only Story, CPU and Training. Its old
+    // 'Próximamente' nodes are removed/hidden at runtime, so never reuse one.
+    let card=grid.querySelector('#rift71-mode-card');
+    if(!card){
+      card=document.createElement('button');
+      card.id='rift71-mode-card';
+      card.type='button';
+      card.className='rift71-play-card';
+      card.setAttribute('aria-label','Multijugador. Buscar o crear salas online');
+      card.innerHTML='<span class="rift71-play-kicker">◈ &nbsp; MODO ONLINE <small>V71 BETA</small></span>'+
+        '<span class="rift71-play-title">MULTI<b>JUGADOR</b></span>'+
+        '<span class="rift71-play-desc">Hasta 5 jugadores. Una sola grieta.</span>'+
+        '<span class="rift71-play-action">ABRIR PORTAL <b aria-hidden="true">↗</b></span>';
+      card.addEventListener('click',open);
+      grid.appendChild(card);
     }
-    card.addEventListener('click',event=>{
-      if(event.target.closest('button'))return;
-      open();
-    });
-    card.addEventListener('keydown',event=>{
-      if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}
-    });
+    // Keep the obsolete locked entry out of the layout, if it still exists.
+    for(const title of grid.querySelectorAll('[data-i18n="modeMulti"]')){
+      const placeholder=title.closest('.modeCard');
+      if(placeholder){
+        placeholder.hidden=true;
+        placeholder.style.setProperty('display','none','important');
+      }
+    }
     return true;
   }
   function mount() {
@@ -350,12 +342,12 @@
       '<footer class="rift71-footer"><span>◈ ANIME RIFT / 71</span>' +
       '<span>CINCO VOLUNTADES. UNA SOLA GRIETA.</span><span>SIN CHAT · CUENTAS VERIFICADAS</span></footer></div>';
     document.body.append(root);
-    if(!installMenuEntry() && typeof MutationObserver!=='undefined'){
-      const observer=new MutationObserver(()=>{
-        if(installMenuEntry())observer.disconnect();
-      });
+    installMenuEntry();
+    if(typeof MutationObserver!=='undefined'){
+      // Game mode screens may be rendered again after initial boot. Keep the
+      // entry attached on every rebuild; no duplicate and no timer deadline.
+      const observer=new MutationObserver(()=>installMenuEntry());
       observer.observe(document.body,{childList:true,subtree:true});
-      setTimeout(()=>observer.disconnect(),10000);
     }
     const fighter = $('[data-rift-fighter]');
     const option = document.createElement('option');
