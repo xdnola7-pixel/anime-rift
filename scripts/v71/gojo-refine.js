@@ -17,9 +17,8 @@
       return f.anim>.15?4:5;
     }
     if(f.guard)return 6;
-    if(!f.grounded)return 3;
-    if(Math.abs(f.move||0)>.12 || Math.abs(f.vx||0)>90)return 2;
-    return Math.floor(t*2.4)%2;
+    // Use proven original multi-frame motion until the art pass is complete.
+    return -1;
   }
   function paint(ctx,f,x,y,scale,t,n){
     const w=image.naturalWidth/4,h=image.naturalHeight/2,k=scale*.39;

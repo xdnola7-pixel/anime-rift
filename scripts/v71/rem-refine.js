@@ -18,11 +18,8 @@
       return -1; // keep original unique H1/H2/ult sprite choreography
     }
     if(f.guard)return 6;
-    if(!f.grounded)return 3;
-    const velocity=story?Math.abs(f.vx||0)>65:
-      (Math.abs(f.move||0)>.12 || Math.abs(f.vx||0)>90);
-    if(velocity)return 2;
-    return Math.floor(t*2.4)%2;
+    // Existing 6-7 frame motion loops are smoother than a single new run pose.
+    return -1;
   }
 
   function paint(ctx,f,x,y,scale,t,frame) {

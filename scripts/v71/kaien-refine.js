@@ -22,9 +22,9 @@
       return -1;
     }
     if (h.guard) return 6;
-    if (!h.grounded) return 3;
-    if (Math.abs(h.move||0)>.14 || Math.abs(h.vx||0)>90) return 2;
-    return Math.floor(t*2.25)%2;
+    // The legacy atlas has longer running, jumping and idle cycles. Keep
+    // those multi-frame animations until the replacement sheets are complete.
+    return -1;
   }
 
   v41DrawKaien = function v72KaienNewKeyframes(ctx,h,t,scale=1.34) {

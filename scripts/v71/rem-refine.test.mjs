@@ -19,14 +19,14 @@ function harness() {
 const rem=(extra={})=>({id:1,hp:360,face:1,grounded:true,move:0,
   vx:0,stun:0,anim:0,kind:0,guard:false,sqX:1,sqY:1,...extra});
 
-test('Rem uses new idle, dash, attack and crystalline guard keyframes',()=>{
+test('Rem gets new strike and ice guard without losing original run cycles',()=>{
   const h=harness();
   for(const f of [rem(),rem({move:1}),rem({anim:.28}),rem({guard:true})]){
     h.vars.drawSprite(h.ctx,f,250,300,3.15,1);
   }
-  assert.equal(h.frames.length,4);
-  assert.equal(h.original,0);
-  assert.equal(h.frames[3][1],2*128,'guard frame is bottom row, third column');
+  assert.equal(h.frames.length,2);
+  assert.equal(h.original,2);
+  assert.equal(h.frames[1][1],2*128,'guard frame is bottom row, third column');
   assert.equal(h.vars.window.AnimeRiftRemRefine.loaded,true);
 });
 test('unique specials and expert story enemies keep original choreographies',()=>{

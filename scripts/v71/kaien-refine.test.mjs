@@ -31,12 +31,13 @@ function hero(options={}) {
     ...options};
 }
 
-test('Kaien eight-pose sheet is drawn as crisp local animation',()=>{
+test('Kaien new attack and guard art keeps old multi-frame movement',()=>{
   const env=environment();
   env.context.v41DrawKaien(env.ctx,hero(),1,1.34);
   env.context.v41DrawKaien(env.ctx,hero({guard:true}),2,1.34);
   env.context.v41DrawKaien(env.ctx,hero({grounded:false}),2,1.34);
-  assert.equal(env.events.length,3);
+  assert.equal(env.events.length,1);
+  assert.equal(env.fallback,2);
   for(const args of env.events){
     assert.equal(args[0].src,'v71/kaien-8frame.webp');
     assert.equal(args[3],128);
