@@ -10,8 +10,9 @@
   const MAP_INDEX={neo_tokio:0,templo_sakura:1,el_vacio:2};
   const BIT={JUMP:1,DASH:2,ATTACK:4,ONE:8,TWO:16,ULT:32,BLOCK:64,DOWN:128};
   const SNAPSHOT_MS=72,INPUT_MS=55;
+  const ANDROID=typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent||'');
   let match=null;
-  let ui=null;
+  let ui=null,finale=null;
   const lobby=()=>window.AnimeRiftV71;
   const currentUser=()=>lobby()?.getPlayerId?.();
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -84,6 +85,45 @@
     if(ui)ui.querySelector('[data-online-banner]').textContent=message||'';
   }
 
+  function showFinale(winner) {
+    if(finale||!match)return;
+    const iWon=!!winner&&winner.id===match.self;
+    const tied=!winner;
+    finale=document.createElement('section');
+    finale.id='rift71-finale';
+    finale.setAttribute('role','dialog');
+    finale.setAttribute('aria-modal','true');
+    finale.setAttribute('aria-label','Resultado de la partida online');
+    finale.innerHTML='<div class="rift71-cine-rays" aria-hidden="true"></div>'+
+      '<div class="rift71-cine-panel">'+
+      '<span class="rift71-cine-kicker">ANIME RIFT / ÚLTIMO EN PIE</span>'+
+      '<div class="rift71-cine-seal" aria-hidden="true">✦</div>'+
+      '<h2 data-cine-title></h2><p data-cine-winner></p>'+
+      '<span class="rift71-cine-message" data-cine-message></span>'+
+      '<button type="button" data-cine-return>↶ VOLVER A LA SALA</button>'+
+      '<span class="rift71-cine-foot">OTRA RONDA · MISMOS RIVALES · TÚ DECIDES</span>'+
+      '</div>';
+    finale.dataset.result=tied?'draw':iWon?'win':'loss';
+    finale.querySelector('[data-cine-title]').textContent=tied?'EMPATE':iWon?'VICTORIA':'DERROTA';
+    finale.querySelector('[data-cine-winner]').textContent=winner?
+      `${winner.name.toUpperCase()} · ÚLTIMO EN PIE`:'LA GRIETA NO DEJÓ SOBREVIVIENTES';
+    finale.querySelector('[data-cine-message]').textContent=iWon?
+      'El escenario cayó en silencio. Tu leyenda acaba de empezar.':
+      tied?'No hubo vencedor. La próxima grieta espera.':
+      'Perdiste este combate, no la oportunidad de volver.';
+    finale.querySelector('[data-cine-return]').addEventListener('click',returnToRoom);
+    document.body.appendChild(finale);
+    const exit=ui?.querySelector('[data-online-exit]');
+    if(exit)exit.hidden=true;
+  }
+
+  function returnToRoom() {
+    if(!match?.finished)return;
+    // A result is not a "leave": keep the verified player in their room.
+    lobby()?.returnToRoom?.();
+    stop(false);
+  }
+
   function start(event) {
     if(match)return;
     const info=event?.detail||{};
@@ -109,7 +149,7 @@
       p=players[0].unit;e=players[1].unit;
       match={id:info.matchId,host:info.hostId===self,self,players,
         inputSeq:0,stateSeq:-1,finished:false,winner:null,raf:0,
-        at:performance.now(),lastInput:0,lastSnapshot:0,elapsed:0};
+        at:performance.now(),lastInput:0,lastSnapshot:0,lastDraw:0,elapsed:0};
       showControls();
       lobby()?.close?.();
       const shortcut=document.getElementById('rift71-open');
@@ -275,11 +315,18 @@
     }
     updateWorldEffects(dt);
     const remaining=current.players.filter(x=>x.alive);
-    if(remaining.length<=1){endRound(remaining[0]?.id||'EMPATE');}
-    if(now-current.lastSnapshot>=SNAPSHOT_MS || current.finished){
+    if(remaining.length<=1){
+      const winnerId=remaining[0]?.id||'EMPATE';
+      // Publish the last authoritative hit BEFORE changing the server phase.
+      lobby()?.sendState?.({m:current.id,s:++current.inputSeq,
+        f:current.players.map(x=>pack(x.unit)),w:winnerId});
+      endRound(winnerId);
+      return;
+    }
+    if(now-current.lastSnapshot>=SNAPSHOT_MS){
       current.lastSnapshot=now;
       lobby()?.sendState?.({m:current.id,s:++current.inputSeq,
-        f:current.players.map(x=>pack(x.unit)),w:current.finished?current.winner:null});
+        f:current.players.map(x=>pack(x.unit)),w:null});
     }
   }
 
@@ -342,13 +389,19 @@
       }
       cameraFollow(dt);
       updateButtonsForLocal();
-      draw(now);
+      // Performance mode on Android keeps 60 Hz input/physics, while capping
+      // only expensive canvas paints at 45 Hz to lower battery/GPU load.
+      const lowPower=ANDROID&&typeof cfg==='object'&&
+        /^(?:low|performance|rendimiento)$/i.test(String(cfg?.quality||''));
+      if(!lowPower||now-current.lastDraw>=1000/45||current.finished){
+        draw(now);current.lastDraw=now;
+      }
     }catch(error){
       console.error('Rift online combat tick failed',error);
       banner('El combate encontró un error. Regresando al menú.');
       stop(true);return;
     }
-    current.raf=requestAnimationFrame(frame);
+    if(!current.finished)current.raf=requestAnimationFrame(frame);
   }
 
   // The V68 renderer already paints players 0 and 1 using identical sprite
@@ -401,6 +454,11 @@
     const winner=match.players.find(x=>x.id===winnerId);
     banner(winner?`${winner.name.toUpperCase()} GANA · ÚLTIMO EN PIE`:'EMPATE · NADIE QUEDÓ EN PIE');
     try{playSfx('ko');}catch(_){}
+    cancelAnimationFrame(match.raf);
+    showFinale(winner);
+    if(match.host&&lobby()?.getRoom?.()?.phase==='playing'){
+      lobby()?.sendFinish?.(match.id,winnerId);
+    }
   }
 
   function stop(sendLeave=false){
@@ -408,6 +466,7 @@
     match=null;
     cancelAnimationFrame(old.raf);
     if(ui){ui.remove();ui=null;}
+    if(finale){finale.remove();finale=null;}
     if(sendLeave)lobby()?.leave?.();
     try{exitToMenu('main');}catch(error){console.warn('Rift exit',error);}
     if(!sendLeave)lobby()?.open?.();
@@ -419,9 +478,19 @@
     if(kind==='input')takeRemoteInput(from,payload);
     if(kind==='state')receiveSnapshot(from,payload);
   });
+  window.addEventListener('animerift:multiplayer-result',event=>{
+    if(match&&event.detail?.matchId===match.id)endRound(event.detail.winnerId);
+  });
   window.addEventListener('animerift:multiplayer-room',event=>{
     if(!match)return;
     const room=event.detail;
+    if(room?.phase==='results'&&room.matchId===match.id){
+      endRound(room.winnerId||'EMPATE');
+      return;
+    }
+    // Another player may have pressed Return first. Keep each finale visible
+    // until that player makes their own choice to return to the same room.
+    if(match.finished&&room?.phase==='lobby')return;
     if(!roomIsPlaying(room)||room.matchId!==match.id){stop(false);return;}
     const connectedIds=new Set(room.players.map(x=>x.id));
     for(const actor of match.players){
@@ -437,14 +506,17 @@
   window.addEventListener('animerift:multiplayer-left',()=>stop(false));
   document.addEventListener('keydown',event=>{
     if(match&&event.key==='Escape'){
-      event.preventDefault();event.stopImmediatePropagation();stop(true);
+      event.preventDefault();event.stopImmediatePropagation();
+      if(match.finished)returnToRoom();else stop(true);
     }
   },true);
   window.AnimeRiftV71Online=Object.freeze({
     get active(){return !!match;},
     get players(){return match?.players.length||0;},
     getLocalFighter:()=>match?.players.find(x=>x.id===match.self)?.unit||null,
+    returnToRoom,
     exit:()=>stop(true),
     pack,unpack,
   });
 })();
+
