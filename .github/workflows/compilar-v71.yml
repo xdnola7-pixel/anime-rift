@@ -1,4 +1,4 @@
-name: Compilar Anime Rift V72 preview (EXE y APK)
+name: Compilar Anime Rift V72.1 preview (EXE y APK)
 
 on:
   workflow_dispatch:
@@ -8,6 +8,11 @@ on:
       - '.github/workflows/compilar-v71.yml'
       - 'scripts/v71/online.js'
       - 'scripts/v71/impact.js'
+      - 'scripts/v71/ability-fx.js'
+      - 'scripts/v71/ability-fx.test.mjs'
+      - 'scripts/v71/kaien-refine.js'
+      - 'scripts/v71/kaien-refine.test.mjs'
+      - 'scripts/v71/kaien-8frame.webp'
       - 'scripts/v71/impact-polish.test.mjs'
       - 'scripts/v71/client.js'
       - 'scripts/v71/v71.css'
@@ -45,7 +50,7 @@ jobs:
 
   windows:
     needs: test
-    name: Anime Rift V72 Preview Windows EXE
+    name: Anime Rift V72.1 Preview Windows EXE
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +73,7 @@ jobs:
       - name: Verificar recursos y combate online V71
         shell: pwsh
         run: |
-          foreach ($name in @('impact.js','rewards.js','maps.js','online.js','client.js')) {
+          foreach ($name in @('impact.js','ability-fx.js','kaien-refine.js','kaien-8frame.webp','rewards.js','maps.js','online.js','client.js')) {
             if (-not (Test-Path "windows/game/v71/$name")) { throw "Falta $name en V71" }
           }
           if (-not ((Get-Content windows/game/index.html -Raw).Contains('v71/online.js'))) { throw 'No se instaló el combate online' }
@@ -81,19 +86,19 @@ jobs:
       - name: Empaquetar EXE portable
         working-directory: windows
         run: npm run dist
-      - name: Etiquetar EXE preview V72
+      - name: Etiquetar EXE preview V72.1
         shell: pwsh
-        run: Copy-Item windows/dist/Anime_Rift_V71_Windows.exe windows/dist/Anime_Rift_V72_Preview_Windows.exe
+        run: Copy-Item windows/dist/Anime_Rift_V71_Windows.exe windows/dist/Anime_Rift_V72_1_Preview_Windows.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V72-Preview-Windows-EXE
-          path: windows/dist/Anime_Rift_V72_Preview_Windows.exe
+          name: Anime-Rift-V72-1-Preview-Windows-EXE
+          path: windows/dist/Anime_Rift_V72_1_Preview_Windows.exe
           if-no-files-found: error
           retention-days: 14
 
   android:
     needs: test
-    name: Anime Rift V72 Preview Android APK
+    name: Anime Rift V72.1 Preview Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -146,6 +151,9 @@ jobs:
         run: |
           test -f android-app/www/v71/maps.js
           test -f android-app/www/v71/impact.js
+          test -f android-app/www/v71/ability-fx.js
+          test -f android-app/www/v71/kaien-refine.js
+          test -f android-app/www/v71/kaien-8frame.webp
           test -f android-app/www/v71/rewards.js
           test -f android-app/www/v71/online.js
           grep -q 'v71/online.js' android-app/www/index.html
@@ -171,12 +179,13 @@ jobs:
           ./gradlew assembleDebug
       - name: Verificar firma SHA-1 contra Firebase
         run: node scripts/v69/verify-apk-signature.mjs
-      - name: Etiquetar APK preview V72
-        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk android-app/android/app/build/outputs/apk/debug/Anime_Rift_V72_Preview_Android.apk
+      - name: Etiquetar APK preview V72.1
+        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk android-app/android/app/build/outputs/apk/debug/Anime_Rift_V72_1_Preview_Android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V72-Preview-Android-APK
-          path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V72_Preview_Android.apk
+          name: Anime-Rift-V72-1-Preview-Android-APK
+          path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V72_1_Preview_Android.apk
           if-no-files-found: error
           retention-days: 14
+
 
