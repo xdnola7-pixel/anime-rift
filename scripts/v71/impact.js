@@ -101,13 +101,15 @@
     ctx.restore();
   }
 
-  const originalDrawSprite=drawSprite;
-  drawSprite=function v72CharacterGuard(ctx,f,x,y,scale,t) {
-    paintDefense(ctx,f,x,y,t,false,false);
-    const result=originalDrawSprite(ctx,f,x,y,scale,t);
-    paintDefense(ctx,f,x,y,t,false,true);
-    return result;
-  };
+  if(typeof drawSprite==='function'){
+    const originalDrawSprite=drawSprite;
+    drawSprite=function v72CharacterGuard(ctx,f,x,y,scale,t) {
+      paintDefense(ctx,f,x,y,t,false,false);
+      const result=originalDrawSprite(ctx,f,x,y,scale,t);
+      paintDefense(ctx,f,x,y,t,false,true);
+      return result;
+    };
+  }
 
   // Source engine has several animation states per character already; make
   // their existing hit text readable instead of filling the battlefield with
@@ -125,26 +127,32 @@
     return originalPopup(x,y,label,color,Math.min(22,size||20));
   };
 
-  const originalStoryAnnounce=v41Announce;
-  v41Announce=function v72ReadableStoryCallout(message,...args) {
-    return originalStoryAnnounce(
-      String(message).includes('CORTE CRÍTICO')?'✦ ¡CORTE CRÍTICO! ✦':message,...args);
-  };
+  if(typeof v41Announce==='function'){
+    const originalStoryAnnounce=v41Announce;
+    v41Announce=function v72ReadableStoryCallout(message,...args) {
+      return originalStoryAnnounce(
+        String(message).includes('CORTE CRÍTICO')?'✦ ¡CORTE CRÍTICO! ✦':message,...args);
+    };
+  }
 
-  const originalStoryHeroSprite=v41DrawKaien;
-  v41DrawKaien=function v72KaienGuard(ctx,h,t,scale) {
-    paintDefense(ctx,h,h.x,h.y,t,true,false);
-    const result=originalStoryHeroSprite(ctx,h,t,scale);
-    paintDefense(ctx,h,h.x,h.y,t,true,true);
-    return result;
-  };
-  const originalStoryEnemySprite=v41DrawEnemy;
-  v41DrawEnemy=function v72StoryEnemyGuard(ctx,enemy,t) {
-    paintDefense(ctx,enemy,enemy.x,enemy.y,t,false,false);
-    const result=originalStoryEnemySprite(ctx,enemy,t);
-    paintDefense(ctx,enemy,enemy.x,enemy.y,t,false,true);
-    return result;
-  };
+  if(typeof v41DrawKaien==='function'){
+    const originalStoryHeroSprite=v41DrawKaien;
+    v41DrawKaien=function v72KaienGuard(ctx,h,t,scale) {
+      paintDefense(ctx,h,h.x,h.y,t,true,false);
+      const result=originalStoryHeroSprite(ctx,h,t,scale);
+      paintDefense(ctx,h,h.x,h.y,t,true,true);
+      return result;
+    };
+  }
+  if(typeof v41DrawEnemy==='function'){
+    const originalStoryEnemySprite=v41DrawEnemy;
+    v41DrawEnemy=function v72StoryEnemyGuard(ctx,enemy,t) {
+      paintDefense(ctx,enemy,enemy.x,enemy.y,t,false,false);
+      const result=originalStoryEnemySprite(ctx,enemy,t);
+      paintDefense(ctx,enemy,enemy.x,enemy.y,t,false,true);
+      return result;
+    };
+  }
   const canRecover = (f) => !!f && !f.grounded &&
     (f.v71Recoveries || 0) > 0 && f.hp > 0;
 
