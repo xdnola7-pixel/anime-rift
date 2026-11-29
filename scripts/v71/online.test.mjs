@@ -5,12 +5,26 @@ import {readFileSync} from 'node:fs';
 
 const source=readFileSync(new URL('./online.js',import.meta.url),'utf8');
 
-function setup({host=true,count=5}={}) {
+function setup({host=true,count=5,android=false,quality='high'}={}) {
   const handlers=new Map(),sent=[],graphics=[],effects=[];
   let nextFrame=()=>{};
   const canvas=new Proxy({}, {get(obj,key){return obj[key]||(()=>{});}});
-  const element=()=>({hidden:false,addEventListener(){},remove(){},
-    querySelector:()=>({addEventListener(){},textContent:''})});
+  const elements=[];
+  const element=()=>{
+    const nodes=new Map(),listeners=new Map();
+    const el={hidden:false,dataset:{},textContent:'',
+      addEventListener:(name,fn)=>listeners.set(name,fn),
+      setAttribute(){},appendChild(child){this.child=child;},
+      remove(){this.removed=true;},focus(){},
+      click(){listeners.get('click')?.({});},
+      querySelector(name){
+        if(!nodes.has(name))nodes.set(name,element());
+        return nodes.get(name);
+      },
+    };
+    elements.push(el);
+    return el;
+  };
   const room={phase:'playing',matchId:'test-match',hostId:'player-0',mapId:'neo_tokio',
     players:Array.from({length:count},(_,i)=>({id:'player-'+i,name:'Jugador '+i,fighter:i}))};
   const self=host?'player-0':'player-1';
@@ -20,6 +34,8 @@ function setup({host=true,count=5}={}) {
       getRoom:()=>room,getPlayerId:()=>self,
       sendInput:p=>sent.push({type:'input',payload:p}),
       sendState:p=>sent.push({type:'state',payload:p}),
+      sendFinish:(m,w)=>sent.push({type:'finish',matchId:m,winnerId:w}),
+      returnToRoom:()=>sent.push({type:'return'}),
       close(){},leave:()=>sent.push({type:'leave'}),open(){},
     },
     AnimeRiftV71Impact:{
@@ -29,7 +45,8 @@ function setup({host=true,count=5}={}) {
   };
   const ctx=vm.createContext({
     window,document:{addEventListener(){},createElement:element,getElementById:element,
-      body:{appendChild(){}}},performance:{now:()=>1000},Math,c:canvas,
+      body:{appendChild(){}}},navigator:{userAgent:android?'Android':'Windows'},
+    performance:{now:()=>1000},Math,c:canvas,
     requestAnimationFrame:fn=>{nextFrame=fn;return 1;},cancelAnimationFrame(){},
     console,
   });
@@ -39,7 +56,7 @@ function setup({host=true,count=5}={}) {
     let camX=640,camY=390,camZoom=1;
     let screenFlash=.5,fightBanner=1.05,shake=10,parryBanner=null;
     let WORLD_WIDTH=4800,WORLD_HEIGHT=930,MAX_HP=360;
-    const cfg={quality:'high'};
+    const cfg={quality:${JSON.stringify(quality)}};
     const prof={v71RescueDashes:0,v71TripleRescues:0};
     function saveProf(){}
     const roster=Array.from({length:118},(_,id)=>({id,col:'#aa66ff',name:'Actor '+id,
@@ -69,12 +86,12 @@ function setup({host=true,count=5}={}) {
     function addRing(){}
     function burst(){}
     let drawHUD=()=>{};
-    function draw(now){drawHUD(now);}
+    function draw(now){graphics.push('draw');drawHUD(now);}
   `,vm.createContext(Object.assign(ctx,{graphics})));
   vm.runInContext(source,ctx);
   const fire=(name,detail)=>handlers.get(name)?.({detail});
   const tick=now=>nextFrame(now);
-  return {ctx,room,self,sent,graphics,effects,fire,tick};
+  return {ctx,room,self,sent,graphics,effects,elements,fire,tick};
 }
 
 test('a five-player Firebase room enters actual free-for-all simulation',()=>{
@@ -140,6 +157,41 @@ test('one KO eliminates a fighter and the last survivor wins immediately',()=>{
   assert.ok(final,'the host must publish the final round state');
   assert.equal(final.payload.w,'player-0');
   assert.equal(final.payload.f[1][4],0);
+  const finish=env.sent.find(x=>x.type==='finish');
+  assert.equal(finish.matchId,'test-match');
+  assert.equal(finish.winnerId,'player-0');
+  assert.ok(env.elements.find(e=>e.id==='rift71-finale'),
+    'a cinematic result must replace the formerly frozen combat');
+});
+
+test('winner screen returns to the same private room instead of leaving',()=>{
+  const env=setup({count:2});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  vm.runInContext('e.hp=0',env.ctx);
+  env.tick(1100);
+  env.fire('animerift:multiplayer-room',{...env.room,phase:'results',winnerId:'player-0'});
+  env.fire('animerift:multiplayer-room',{...env.room,phase:'lobby',matchId:null});
+  assert.equal(vm.runInContext('window.AnimeRiftV71Online.active',env.ctx),true,
+    'other people returning must not prematurely dismiss my cinematic');
+  const scene=env.elements.find(e=>e.id==='rift71-finale');
+  assert.equal(scene.dataset.result,'win');
+  assert.equal(scene.querySelector('[data-cine-title]').textContent,'VICTORIA');
+  scene.querySelector('[data-cine-return]').click();
+  assert.equal(env.sent.filter(x=>x.type==='return').length,1);
+  assert.equal(env.sent.filter(x=>x.type==='leave').length,0,
+    'return must not remove the user from their existing lobby');
+  assert.ok(scene.removed);
+  assert.ok(env.graphics.includes('exit'));
+});
+
+test('non-host receives the same result scene but cannot fake the finish',()=>{
+  const env=setup({host:false,count:3});
+  env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+  env.fire('animerift:multiplayer-result',{matchId:'test-match',winnerId:'player-2'});
+  const scene=env.elements.find(e=>e.id==='rift71-finale');
+  assert.equal(scene.dataset.result,'loss');
+  assert.equal(scene.querySelector('[data-cine-title]').textContent,'DERROTA');
+  assert.equal(env.sent.filter(x=>x.type==='finish').length,0);
 });
 
 test('non-host snapshots are rejected and cannot overwrite other fighters',()=>{
@@ -175,3 +227,18 @@ test('incoming network positions are finite and bad packets are rejected',()=>{
   assert.equal(fighter.x,5000);
   assert.equal(fighter.y,-400);
 });
+
+test('Android performance mode reduces only paints, not combat/input ticks',()=>{
+  const low=setup({count:2,android:true,quality:'performance'});
+  const high=setup({count:2,android:true,quality:'high'});
+  for(const env of [low,high]){
+    env.fire('animerift:multiplayer-match',{matchId:'test-match',hostId:'player-0',mapId:'neo_tokio'});
+    for(const time of [1016,1032,1048,1064])env.tick(time);
+  }
+  assert.equal(high.graphics.filter(x=>x==='draw').length,4);
+  assert.equal(low.graphics.filter(x=>x==='draw').length,2);
+  assert.equal(low.sent.filter(x=>x.type==='state').length,
+    high.sent.filter(x=>x.type==='state').length,
+    'the physics and network cadence must remain identical');
+});
+
