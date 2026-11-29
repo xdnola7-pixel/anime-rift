@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "599310519239-mfc0t74foaa6fiqljlgov19vg5gifg0h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.animerift.v69",
+            "certificate_hash": "3ed3a1da218ed9439e24e0e3447922c895241a0e"
+          }
+        },
+        {
           "client_id": "599310519239-086tfeh15oqlivlpss3g9ng7uc275dt2.apps.googleusercontent.com",
           "client_type": 3
         }
