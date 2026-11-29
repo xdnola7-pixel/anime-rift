@@ -12,7 +12,12 @@ on:
       - 'scripts/v71/online-backdrop.webp'
       - 'scripts/v71/install.mjs'
       - 'scripts/v71/menu.test.mjs'
+      - 'multiplayer/**'
       - 'android-app/google-services.json'
+
+concurrency:
+  group: anime-rift-v71-build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
