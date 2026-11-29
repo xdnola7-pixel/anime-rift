@@ -172,6 +172,15 @@ export async function createRiftServer({
         } else if (message.type === 'relay') {
           const relay = rooms.relay(id, message.kind, message.payload);
           for (const target of relay.to) sendTo(target, { type: 'relay', from: id, kind: relay.kind, payload: relay.payload });
+        } else if (message.type === 'finish') {
+          const snapshot = rooms.finish(id, message.matchId, message.winnerId);
+          eventToRoom(snapshot, { type: 'match_result', matchId: snapshot.matchId,
+            winnerId: snapshot.winnerId });
+          broadcast(snapshot);
+          lobbyList();
+        } else if (message.type === 'return') {
+          broadcast(rooms.returnToLobby(id));
+          lobbyList();
         } else if (message.type === 'leave') {
           broadcast(rooms.leave(id));
           send(ws, { type: 'left' });
@@ -223,3 +232,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const rift = await createRiftServer();
   console.log(`Anime Rift V71 room server on ${process.env.RIFT_HOST || '127.0.0.1'}:${rift.port}`);
 }
+
