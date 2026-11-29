@@ -8,6 +8,143 @@
   const MAX_RECOVERIES = 3;
   const burstFx = [];
   let lastEffectAt = -Infinity;
+  // The source roster is shared by story, CPU and multiplayer. The defensive
+  // silhouettes below are canvas shapes, so no extra texture downloads or
+  // memory-hungry atlases are needed on phones.
+  const defenseThemes = [
+    ['✦', 'star'], ['❋', 'snow'], ['◇', 'diamond'], ['☽', 'moon'],
+    ['⌁', 'wave'], ['⬡', 'hex'], ['✧', 'petal'], ['⚡', 'spark']
+  ];
+
+  function defenseIdentity(f, kaien = false) {
+    const raw = kaien ? 'Kaien' : String(f?.r?.name || roster[f?.id]?.name || '');
+    const name = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (/gojo|satoru/.test(name)) return { color:'#91eaff',kind:'infinity',label:'INFINITO' };
+    if (/subaru/.test(name)) return { color:'#d48aff',kind:'satella',label:'SATELLA' };
+    if (/rem|emilia/.test(name)) return { color:'#a2e9ff',kind:'ice',label:'CRISTAL' };
+    if (/sukuna/.test(name)) return { color:'#fb7b9d',kind:'curse',label:'MALDICIÓN' };
+    if (/naruto|kurama/.test(name)) return { color:'#ffc17c',kind:'chakra',label:'CHAKRA' };
+    if (/kaien/.test(name)) return { color:'#cf8bff',kind:'rift',label:'GRIETA' };
+    const id = Number.isInteger(f?.id) ? f.id : raw.length;
+    const theme=defenseThemes[Math.abs(id)%defenseThemes.length];
+    return { color:f?.r?.col || '#d2a2ff',kind:theme[1],label:theme[0] };
+  }
+
+  function strokeLoop(ctx,cx,cy,rx,ry,phase,color,alpha=.65) {
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,rx,ry,phase,0,Math.PI*2);
+    ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.stroke();
+  }
+  function paintDefense(ctx,f,x,y,t,kaien=false,front=false) {
+    if (!f?.guard || f.hp<=0 || f.stun>0 || f.guardLock>0) return;
+    const theme=defenseIdentity(f,kaien), low=cfg.quality==='low';
+    const u=t*2.7+(f.id||0)*.47, breathing=Math.sin(u)*2;
+    const flicker=cfg.reduceFlash?1:.91+Math.sin(t*9)*.09;
+    ctx.save();
+    const centerY=y-(kaien?94:73),height=kaien?98:75;
+    ctx.lineCap='round';
+    ctx.lineWidth=front?2.2:3.4;
+    ctx.globalAlpha=(front?.72:.39)*flicker;
+    if(!low&&!front){
+      const aura=ctx.createRadialGradient(x,centerY,8,x,centerY,99);
+      aura.addColorStop(0,theme.color+'55');
+      aura.addColorStop(.75,theme.color+'18');
+      aura.addColorStop(1,'#00000000');
+      ctx.fillStyle=aura;ctx.fillRect(x-102,centerY-106,204,212);
+    }
+    strokeLoop(ctx,x,centerY,43+breathing,height+breathing*.5,
+      Math.sin(u*.5)*.075,theme.color,front?.6:.5);
+    if(theme.kind==='infinity'){
+      // Infinity: twin offset orbital barriers, no flat generic shield.
+      for(let k=0;k<2;k++){
+        strokeLoop(ctx,x+(k?16:-16),centerY,18,53,-.5+k, k?'#ffffff':theme.color,.65);
+      }
+      ctx.font='900 21px system-ui';ctx.fillStyle='#d9ffff';
+      ctx.fillText('∞',x-12,centerY+7);
+    }else if(theme.kind==='satella'){
+      ctx.fillStyle=theme.color;ctx.globalAlpha=.28;
+      for(let k=0;k<(low?3:5);k++){
+        const a=u*.7+k*Math.PI*2/5,px=x+Math.cos(a)*48,py=centerY+Math.sin(a)*64;
+        ctx.beginPath();ctx.ellipse(px,py,10,25,-a,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=.68;ctx.fillStyle='#e7cbff';ctx.font='22px Georgia';
+      ctx.fillText('☽',x-12,centerY+8);
+    }else if(theme.kind==='ice'||theme.kind==='snow'){
+      ctx.strokeStyle='#cbf7ff';ctx.globalAlpha=.72;
+      for(let k=0;k<6;k++){
+        const a=k*Math.PI/3+u*.09,px=x+Math.cos(a)*47,py=centerY+Math.sin(a)*70;
+        ctx.beginPath();ctx.moveTo(px-7,py);ctx.lineTo(px+7,py);
+        ctx.moveTo(px,py-7);ctx.lineTo(px,py+7);ctx.stroke();
+      }
+    }else if(theme.kind==='chakra'||theme.kind==='curse'||theme.kind==='rift'){
+      const n=low?4:7;
+      ctx.fillStyle=theme.color;ctx.globalAlpha=.52;
+      for(let k=0;k<n;k++){
+        const a=u*.22+k*2*Math.PI/n,px=x+Math.cos(a)*45,py=centerY+Math.sin(a)*69;
+        ctx.beginPath();ctx.moveTo(px,py-13);ctx.lineTo(px-6,py+8);
+        ctx.lineTo(px+7,py+2);ctx.closePath();ctx.fill();
+      }
+      ctx.strokeStyle='#fff4ff';ctx.globalAlpha=.58;ctx.beginPath();
+      ctx.moveTo(x-12,centerY-13);ctx.lineTo(x+10,centerY+8);
+      ctx.lineTo(x-8,centerY+17);ctx.stroke();
+    }else{
+      // An id-stable glyph + unique roster tint gives each of the 118 fighters
+      // a readable defensive signature even where art sheets are incomplete.
+      ctx.fillStyle=theme.color;ctx.globalAlpha=.75;
+      ctx.font='900 20px system-ui';ctx.textAlign='center';
+      ctx.fillText(theme.label,x,centerY+8);
+      if(!low)for(let k=0;k<3;k++){
+        const a=u*.32+k*Math.PI*2/3;
+        ctx.fillRect(x+Math.cos(a)*39-2,centerY+Math.sin(a)*65-2,4,4);
+      }
+    }
+    ctx.restore();
+  }
+
+  const originalDrawSprite=drawSprite;
+  drawSprite=function v72CharacterGuard(ctx,f,x,y,scale,t) {
+    paintDefense(ctx,f,x,y,t,false,false);
+    const result=originalDrawSprite(ctx,f,x,y,scale,t);
+    paintDefense(ctx,f,x,y,t,false,true);
+    return result;
+  };
+
+  // Source engine has several animation states per character already; make
+  // their existing hit text readable instead of filling the battlefield with
+  // huge overlapping numbers. This does not change real combat damage.
+  const originalPopup=addPopup;
+  let lastNumberAt=-Infinity;
+  addPopup=function v72CompactDamage(x,y,value,color,size) {
+    const label=String(value);
+    if(/^-[0-9]+$/.test(label)){
+      const now=performance.now();
+      if(now-lastNumberAt<95)return;
+      lastNumberAt=now;
+      return originalPopup(x,y,label,color,Math.min(14,size||14));
+    }
+    return originalPopup(x,y,label,color,Math.min(22,size||20));
+  };
+
+  const originalStoryAnnounce=v41Announce;
+  v41Announce=function v72ReadableStoryCallout(message,...args) {
+    return originalStoryAnnounce(
+      String(message).includes('CORTE CRÍTICO')?'✦ ¡CORTE CRÍTICO! ✦':message,...args);
+  };
+
+  const originalStoryHeroSprite=v41DrawKaien;
+  v41DrawKaien=function v72KaienGuard(ctx,h,t,scale) {
+    paintDefense(ctx,h,h.x,h.y,t,true,false);
+    const result=originalStoryHeroSprite(ctx,h,t,scale);
+    paintDefense(ctx,h,h.x,h.y,t,true,true);
+    return result;
+  };
+  const originalStoryEnemySprite=v41DrawEnemy;
+  v41DrawEnemy=function v72StoryEnemyGuard(ctx,enemy,t) {
+    paintDefense(ctx,enemy,enemy.x,enemy.y,t,false,false);
+    const result=originalStoryEnemySprite(ctx,enemy,t);
+    paintDefense(ctx,enemy,enemy.x,enemy.y,t,false,true);
+    return result;
+  };
   const canRecover = (f) => !!f && !f.grounded &&
     (f.v71Recoveries || 0) > 0 && f.hp > 0;
 
@@ -90,7 +227,17 @@
   const oldHit = hit;
   hit = function v71RiftImpact(attacker, target, damage, fin, options) {
     const beforeLaunch = target?.launch || 0;
+    const wasGuarding=!!target?.guard && target.hp>0;
     const result = oldHit(attacker,target,damage,fin,options);
+    if(wasGuarding&&target?.hp>0&&cfg.quality!=='low'){
+      const now=performance.now();
+      if(now-(target.v72LastBlockFx||0)>115){
+        target.v72LastBlockFx=now;
+        const theme=defenseIdentity(target);
+        addRing(target.x,target.y-70,theme.color,13,62,.16);
+        burst(target.x,target.y-70,theme.color,6,125,'star');
+      }
+    }
     if (target?.hp > 0 && target.launch > Math.max(.30,beforeLaunch + .055) && target.vy < -650) {
       grantRecovery(target);
       explosion(target.x,target.y-68,attacker?.r?.col);
@@ -230,10 +377,11 @@
   };
 
   window.AnimeRiftV71Impact=Object.freeze({
-    version:71,recoveryDashes:MAX_RECOVERIES,
+    version:72,recoveryDashes:MAX_RECOVERIES,visualProfiles:'all-roster',
     // Remote peers can show the same explosion using authoritative snapshots.
     // This is visual only and never changes health or knockback on their PC.
     showRiftBreak: f=>{if(f)explosion(f.x,f.y-68,f.r?.col);},
     showKnockout: f=>{if(f)explosion(f.x,f.y-68,f.r?.col,true);},
   });
 })();
+
