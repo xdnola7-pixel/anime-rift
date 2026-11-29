@@ -23,7 +23,7 @@
     /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?:\/[^\s?#]*)?$/.test(serverUrl);
   let root, socket, playerId = null, room = null, publicRooms = [];
   let quoteTimer = null, loadingMatch = null, connected = false;
-  let pendingConnect = false, lastMessage = '';
+  let pendingConnect = false, lastMessage = '', lastConnectionError = '';
   const identity = () => window.AnimeRiftV69?.getIdentity?.();
   const $ = selector => root?.querySelector(selector);
 
@@ -77,7 +77,9 @@
   }
   function send(type, options = {}) {
     if (!connected || socket?.readyState !== WebSocket.OPEN) {
-      note('Aún no hay conexión con el servidor. Pulsa ACTUALIZAR para reconectar.', true);
+      // Keep the exact login/network error instead of replacing it on click.
+      if (!pendingConnect) void connect();
+      if (!lastMessage) note('Conectando con las salas…');
       return false;
     }
     socket.send(JSON.stringify({ type, ...options }));
@@ -102,6 +104,7 @@
       return;
     }
     pendingConnect = true;
+    lastConnectionError = '';
     note('Verificando tu sesión de Firebase…');
     try {
       const token = await window.AnimeRiftGoogleNative.getMultiplayerToken();
@@ -137,7 +140,9 @@
           renderLobby();
           window.dispatchEvent(new CustomEvent('animerift:multiplayer-left'));
         } else if (msg.type === 'error') {
-          note(String(msg.message || 'Error de sala.').slice(0, 180), true);
+          const reason = String(msg.message || 'Error de sala.').slice(0, 180);
+          if (!connected) lastConnectionError = reason;
+          note(reason, true);
         } else if (msg.type === 'match_loading') {
           beginLoading(msg.matchId);
         } else if (msg.type === 'match_start') {
@@ -155,12 +160,13 @@
         playerId = null;
         room = null;
         stopQuotes();
-        note('Servidor desconectado. Reconecta para buscar salas.', true);
+        note(lastConnectionError || 'Servidor desconectado. Pulsa ACTUALIZAR para buscar salas.', true);
         renderLobby();
         window.dispatchEvent(new CustomEvent('animerift:multiplayer-left'));
       });
       socket.addEventListener('error', () => {
-        note('No pudimos conectar con el servidor online. Verifica la conexión.', true);
+        lastConnectionError = 'No pudimos conectar con el servidor online. Pulsa ACTUALIZAR para reintentar.';
+        note(lastConnectionError, true);
       });
     } catch {
       pendingConnect = false;
