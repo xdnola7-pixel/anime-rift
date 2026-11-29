@@ -13,6 +13,12 @@ on:
       - 'scripts/v71/kaien-refine.js'
       - 'scripts/v71/kaien-refine.test.mjs'
       - 'scripts/v71/kaien-8frame.webp'
+      - 'scripts/v71/rem-refine.js'
+      - 'scripts/v71/rem-refine.test.mjs'
+      - 'scripts/v71/rem-8frame.webp'
+      - 'scripts/v71/gojo-refine.js'
+      - 'scripts/v71/gojo-refine.test.mjs'
+      - 'scripts/v71/gojo-8frame.webp'
       - 'scripts/v71/impact-polish.test.mjs'
       - 'scripts/v71/client.js'
       - 'scripts/v71/v71.css'
@@ -73,7 +79,7 @@ jobs:
       - name: Verificar recursos y combate online V71
         shell: pwsh
         run: |
-          foreach ($name in @('impact.js','ability-fx.js','kaien-refine.js','kaien-8frame.webp','rewards.js','maps.js','online.js','client.js')) {
+          foreach ($name in @('impact.js','ability-fx.js','kaien-refine.js','kaien-8frame.webp','rem-refine.js','rem-8frame.webp','gojo-refine.js','gojo-8frame.webp','rewards.js','maps.js','online.js','client.js')) {
             if (-not (Test-Path "windows/game/v71/$name")) { throw "Falta $name en V71" }
           }
           if (-not ((Get-Content windows/game/index.html -Raw).Contains('v71/online.js'))) { throw 'No se instaló el combate online' }
@@ -154,6 +160,10 @@ jobs:
           test -f android-app/www/v71/ability-fx.js
           test -f android-app/www/v71/kaien-refine.js
           test -f android-app/www/v71/kaien-8frame.webp
+          test -f android-app/www/v71/rem-refine.js
+          test -f android-app/www/v71/rem-8frame.webp
+          test -f android-app/www/v71/gojo-refine.js
+          test -f android-app/www/v71/gojo-8frame.webp
           test -f android-app/www/v71/rewards.js
           test -f android-app/www/v71/online.js
           grep -q 'v71/online.js' android-app/www/index.html
