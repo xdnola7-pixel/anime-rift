@@ -26,7 +26,7 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
   }
   const target = path.join(path.dirname(index), 'v71');
   mkdirSync(target, { recursive: true });
-  for (const name of ['client.js', 'v71.css', 'maps.js', 'impact.js', 'ability-fx.js', 'kaien-refine.js', 'kaien-8frame.webp', 'rewards.js', 'online.js', 'online-backdrop.webp']) {
+  for (const name of ['client.js', 'v71.css', 'maps.js', 'impact.js', 'ability-fx.js', 'kaien-refine.js', 'kaien-8frame.webp', 'rem-refine.js', 'rem-8frame.webp', 'gojo-refine.js', 'gojo-8frame.webp', 'rewards.js', 'online.js', 'online-backdrop.webp']) {
     copyFileSync(path.join(folder, name), path.join(target, name));
   }
   writeFileSync(path.join(target, 'config.js'),
@@ -40,6 +40,8 @@ export function installV71({ index, platform, serverUrl = process.env.RIFT_SERVE
     '<script src="v71/impact.js" defer></script>\n' +
     '<script src="v71/ability-fx.js" defer></script>\n' +
     '<script src="v71/kaien-refine.js" defer></script>\n' +
+    '<script src="v71/rem-refine.js" defer></script>\n' +
+    '<script src="v71/gojo-refine.js" defer></script>\n' +
     '<script src="v71/rewards.js" defer></script>\n' +
     '<script src="v71/online.js" defer></script>\n';
   // WORLD_WIDTH is an immutable const in the original classic-script engine.
