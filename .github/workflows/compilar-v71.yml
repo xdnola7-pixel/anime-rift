@@ -1,4 +1,4 @@
-name: Compilar Anime Rift V71 (EXE y APK)
+name: Compilar Anime Rift V72 preview (EXE y APK)
 
 on:
   workflow_dispatch:
@@ -7,11 +7,14 @@ on:
     paths:
       - '.github/workflows/compilar-v71.yml'
       - 'scripts/v71/online.js'
+      - 'scripts/v71/impact.js'
+      - 'scripts/v71/impact-polish.test.mjs'
       - 'scripts/v71/client.js'
       - 'scripts/v71/v71.css'
       - 'scripts/v71/online-backdrop.webp'
       - 'scripts/v71/install.mjs'
       - 'scripts/v71/menu.test.mjs'
+      - 'scripts/android-mobile.css'
       - 'multiplayer/**'
       - 'android-app/google-services.json'
 
@@ -42,7 +45,7 @@ jobs:
 
   windows:
     needs: test
-    name: Anime Rift V71 Windows EXE
+    name: Anime Rift V72 Preview Windows EXE
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,16 +81,19 @@ jobs:
       - name: Empaquetar EXE portable
         working-directory: windows
         run: npm run dist
+      - name: Etiquetar EXE preview V72
+        shell: pwsh
+        run: Copy-Item windows/dist/Anime_Rift_V71_Windows.exe windows/dist/Anime_Rift_V72_Preview_Windows.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V71-Windows-EXE
-          path: windows/dist/Anime_Rift_V71_Windows.exe
+          name: Anime-Rift-V72-Preview-Windows-EXE
+          path: windows/dist/Anime_Rift_V72_Preview_Windows.exe
           if-no-files-found: error
           retention-days: 14
 
   android:
     needs: test
-    name: Anime Rift V71 Android APK
+    name: Anime Rift V72 Preview Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -165,11 +171,12 @@ jobs:
           ./gradlew assembleDebug
       - name: Verificar firma SHA-1 contra Firebase
         run: node scripts/v69/verify-apk-signature.mjs
-      - name: Etiquetar APK V71
-        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk android-app/android/app/build/outputs/apk/debug/Anime_Rift_V71_Android.apk
+      - name: Etiquetar APK preview V72
+        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk android-app/android/app/build/outputs/apk/debug/Anime_Rift_V72_Preview_Android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Anime-Rift-V71-Android-APK
-          path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V71_Android.apk
+          name: Anime-Rift-V72-Preview-Android-APK
+          path: android-app/android/app/build/outputs/apk/debug/Anime_Rift_V72_Preview_Android.apk
           if-no-files-found: error
           retention-days: 14
+
