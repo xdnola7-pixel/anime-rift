@@ -58,7 +58,7 @@ jobs:
           gh release download v68-fuentes --pattern 'Anime_Rift_V68_PC_Jukebox_PRUEBA.zip' --dir sources --clobber
       - name: Incorporar V69, V70 y V71
         env:
-          RIFT_SERVER_URL: ${{ vars.RIFT_SERVER_URL }}
+          RIFT_SERVER_URL: ${{ vars.RIFT_SERVER_URL || 'wss://anime-rift-v71-online-b40o.onrender.com' }}
         run: node scripts/prepare.mjs pc
       - name: Verificar motor y recursos V70
         run: node scripts/v70/verify-build.mjs windows/game/index.html
@@ -132,7 +132,7 @@ jobs:
           gh release download v68-fuentes --pattern 'Anime_Rift_V68_CEL_Jukebox_PRUEBA.zip' --dir sources --clobber
       - name: Incorporar V69, V70 y V71
         env:
-          RIFT_SERVER_URL: ${{ vars.RIFT_SERVER_URL }}
+          RIFT_SERVER_URL: ${{ vars.RIFT_SERVER_URL || 'wss://anime-rift-v71-online-b40o.onrender.com' }}
         run: node scripts/prepare.mjs cel
       - name: Verificar motor V70
         run: node scripts/v70/verify-build.mjs android-app/www/index.html
