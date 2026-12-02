@@ -55,7 +55,7 @@ test('WebSocket online lobby verifies Firebase, starts 3-player loading, relays 
   try {
     const health = await fetch('http://127.0.0.1:' + app.port + '/health');
     assert.equal(health.status, 200);
-    assert.equal((await health.json()).maxPlayers, 5);
+    assert.equal((await health.json()).maxPlayers, 10);
     for (const name of ['host', 'guest', 'third']) {
       const player = peer(app.port, name);
       players.push(player);
@@ -167,4 +167,5 @@ test('connections without valid Firebase tokens cannot access rooms', async () =
     await app.close();
   }
 });
+
 
