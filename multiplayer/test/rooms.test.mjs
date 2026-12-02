@@ -45,13 +45,13 @@ test('public rooms include profile photos of every participant with safe initial
   assert.ok(!rooms.publicRooms().some(room => room.code === privateRoom.code));
 });
 
-test('one public room holds five fighters and rejects the sixth', () => {
+test('one public room holds ten fighters and leaves spectator seats available', () => {
   const rooms = new RoomRegistry();
   const { code } = rooms.create('p0', 'Anfitrión');
   for (let i = 1; i < MAX_PLAYERS; i++) {
     assert.equal(rooms.join('p' + i, code, 'Rival ' + i).players.length, i + 1);
   }
-  assert.equal(rooms.publicRooms().length, 0);
+  assert.equal(rooms.publicRooms()[0].players, 10);
   assert.throws(() => rooms.join('sixth', code, 'Sexto'), e => e.code === 'FULL');
 });
 
@@ -160,3 +160,24 @@ test('host announces winner; both players return to the SAME private lobby for a
   assert.notEqual(again.matchId, loading.matchId);
 });
 
+
+
+test('ten fighters and ten viewers, read-only viewers and mid-match arrival',()=>{
+  const registry=new RoomRegistry();
+  const {code}=registry.create('p0','Host');
+  for(let i=1;i<10;i++)registry.join('p'+i,code,'Jugador');
+  for(let i=0;i<9;i++)registry.join('s'+i,code,'Grada','',true);
+  for(let i=0;i<10;i++)registry.select('p'+i,i);
+  for(let i=0;i<10;i++)registry.ready('p'+i,true);
+  for(let i=0;i<10;i++)registry.loaded('p'+i);
+  const snap=registry.join('s9',code,'Tarde','',true);
+  assert.equal(snap.phase,'playing');assert.equal(snap.lineup.length,10);
+  assert.equal(snap.spectators.length,10);
+  assert.throws(()=>registry.join('another',code,'G','',true),e=>e.code==='FULL');
+  assert.throws(()=>registry.relay('s9','input',{}));
+  assert.throws(()=>registry.ready('s9',true));
+  assert.throws(()=>registry.finish('s9',snap.matchId,'p0'));
+  assert.equal(registry.relay('p0','state',{f:[]}).to.length,19);
+  assert.equal(registry.leave('s2').phase,'playing');
+  assert.equal(registry.leave('p4').lineup.length,10);
+});
