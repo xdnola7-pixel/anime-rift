@@ -114,7 +114,7 @@
       socket = new WebSocket(serverUrl);
       socket.addEventListener('open', () => {
         // ID token only in the encrypted WebSocket message, never in URL or storage.
-        socket.send(JSON.stringify({ type: 'auth', token, name: user.name || 'Jugador', avatar }));
+        socket.send(JSON.stringify({ type: 'auth', protocol:75, token, name: user.name || 'Jugador', avatar }));
         note('Conectando con el servidor de salas…');
       });
       socket.addEventListener('message', event => {
@@ -122,6 +122,7 @@
         try { msg = JSON.parse(event.data); } catch { return; }
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'welcome') {
+          const watch=$('[data-rift-action=watch]');if(watch)watch.hidden=!msg.maxSpectators;
           playerId = msg.playerId;
           connected = true;
           pendingConnect = false;
@@ -214,7 +215,7 @@
       const portraits = document.createElement('div');
       portraits.className = 'rift71-room-portraits';
       portraits.setAttribute('aria-label', 'Fotos de perfil de los jugadores en la sala');
-      const members = Array.isArray(item.members) && item.members.length ? item.members.slice(0, 5) :
+      const members = Array.isArray(item.members) && item.members.length ? item.members.slice(0, 10) :
         [{ name: item.host || 'Jugador', avatar: '' }];
       for (const member of members) {
         const avatar = document.createElement('span');
@@ -242,9 +243,15 @@
         String(item.players)+'/'+String(item.maxPlayers)+' JUGADORES';
       const arrow=document.createElement('b');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');
       b.append(portraits,name,info,arrow);
-      b.disabled = !connected || !!room;
+      b.disabled = !connected || !!room || item.players>=item.maxPlayers || (item.phase && item.phase!=='lobby');
       b.addEventListener('click', () => send('join', { code: String(item.code) }));
       area.appendChild(b);
+      if(item.maxSpectators){
+        const watch=document.createElement('button');watch.className='rift75-watch';watch.type='button';
+        watch.textContent='Espectar · '+item.spectators+'/'+item.maxSpectators;
+        watch.disabled=!connected||!!room||item.spectators>=item.maxSpectators;
+        watch.onclick=()=>send('join',{code:item.code,role:'spectator'});area.appendChild(watch);
+      }
     }
   }
 
@@ -261,7 +268,7 @@
     const host = room.hostId === playerId;
     $('[data-rift-code]').textContent = room.code || '------';
     $('[data-rift-visibility]').textContent = room.visibility === 'private' ? 'SALA PRIVADA' : 'SALA PÚBLICA';
-    $('[data-rift-occupancy]').textContent = room.players.length + '/' + room.maxPlayers;
+    $('[data-rift-occupancy]').textContent = room.players.length + '/' + room.maxPlayers + ' luchadores · ' + (room.spectators?.length||0) + '/' + (room.maxSpectators||0) + ' en la grada';
     const members = $('[data-rift-members]');
     members.replaceChildren();
     for (let i = 0; i < room.maxPlayers; i++) {
@@ -296,7 +303,7 @@
     }
     const select = $('[data-rift-fighter]');
     if (select && own && document.activeElement !== select) select.value = String(own.fighter ?? '');
-    if (select) select.disabled = room.phase !== 'lobby';
+    if (select) select.disabled = !own || room.phase !== 'lobby';
     const map = $('[data-rift-map]');
     if (map) { map.value = room.mapId; map.disabled = !host || room.phase !== 'lobby'; }
     const ready = $('[data-rift-ready]');
@@ -347,7 +354,7 @@
         let frameCount=0;
         const seen=new Set();
         const visit=(value,depth=0)=>{
-          if(!value||depth>4||frameCount>=24)return;
+          if(!value||depth>4||frameCount>=(room.players.length>5?6:12))return;
           if(Array.isArray(value)){
             for(const item of value)visit(item,depth+1);
           }else if(typeof value==='object'&&
@@ -365,7 +372,7 @@
     };
     Promise.race([load(),new Promise(resolve=>setTimeout(resolve,12000))]).catch(()=>{})
       .then(()=>new Promise(resolve=>setTimeout(resolve,1200)))
-      .then(()=>{if(room?.phase==='loading'&&loadingMatch===matchId)send('loaded');});
+      .then(()=>{if(room?.phase==='loading'&&loadingMatch===matchId&&room.players.some(m=>m.id===playerId))send('loaded');});
   }
 
   function open() {
@@ -396,7 +403,7 @@
       card.setAttribute('aria-label','Multijugador. Buscar o crear salas online');
       card.innerHTML='<span class="rift71-play-kicker">◈ &nbsp; MODO ONLINE <small>V71 BETA</small></span>'+
         '<span class="rift71-play-title">MULTI<b>JUGADOR</b></span>'+
-        '<span class="rift71-play-desc">Hasta 5 jugadores. Una sola grieta.</span>'+
+        '<span class="rift71-play-desc">10 luchadores · 10 espectadores</span>'+
         '<span class="rift71-play-action">ABRIR PORTAL <b aria-hidden="true">↗</b></span>';
       card.addEventListener('click',open);
       grid.appendChild(card);
@@ -437,16 +444,16 @@
       '<div class="rift71-code-entry"><label for="rift71-code">' +
       '<strong>CÓDIGO DE INVITACIÓN</strong></label><div class="rift71-code-field">' +
       '<input id="rift71-code" data-rift-join-code maxlength="6" autocomplete="off" spellcheck="false" aria-label="Código de sala" placeholder="ESCRIBE TU CÓDIGO">' +
-      '<button type="button" data-rift-action="join">UNIRME ›</button></div></div></div>' +
+      '<button type="button" data-rift-action="join">JUGAR</button><button type="button" data-rift-action="watch" hidden>ESPECTAR</button></div></div></div>' +
       '<aside class="rift71-room-board"><div class="rift71-board-top">' +
       '<h2>SALAS <i>DISPONIBLES</i></h2>' +
       '<button type="button" data-rift-action="refresh" aria-label="Actualizar salas">↻</button></div>' +
       '<div class="rift71-room-list" data-rift-rooms></div>' +
-      '<div class="rift71-board-bottom">HASTA CINCO LUCHADORES <span>✦</span></div></aside></div>' +
+      '<div class="rift71-board-bottom">JUGADORES Y GRADA <span>✦</span></div></aside></div>' +
       '<div class="rift71-lobby-view" data-rift-lobby-view hidden>' +
       '<div class="rift71-room-head"><span data-rift-visibility>SALA</span>' +
       '<b data-rift-code>------</b><button type="button" data-rift-action="copy">COPIAR CÓDIGO</button>' +
-      '<small data-rift-occupancy>1/5</small></div>' +
+      '<small data-rift-occupancy>1/10</small></div>' +
       '<p class="rift71-eyebrow">ELIGE TU LUCHADOR · ESPERA A LOS DEMÁS</p>' +
       '<div class="rift71-members" data-rift-members></div>' +
       '<div class="rift71-pickers"><label>LUCHADOR<select data-rift-fighter></select></label>' +
@@ -493,6 +500,7 @@
       if (action === 'create') send('create', { visibility: 'public' });
       if (action === 'private') send('create', { visibility: 'private' });
       if (action === 'quick') send('quick_join');
+      if(action==='watch')send('join',{code:$('[data-rift-join-code]').value.trim().toUpperCase(),role:'spectator'});
       if (action === 'join') send('join', { code: $('[data-rift-join-code]').value.trim().toUpperCase() });
       if (action === 'copy' && room?.code) {
         if (navigator.clipboard?.writeText) {

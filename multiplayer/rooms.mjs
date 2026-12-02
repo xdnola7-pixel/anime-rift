@@ -2,7 +2,8 @@ import { randomBytes, randomInt } from 'node:crypto';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const FIGHTER_COUNT = 118;
-export const MAX_PLAYERS = 5;
+export const MAX_PLAYERS = 10;
+export const MAX_SPECTATORS = 10;
 export const MAPS = Object.freeze(['neo_tokio', 'templo_sakura', 'el_vacio']);
 export const MAX_AVATAR_CHARS = 4096;
 
@@ -49,7 +50,7 @@ export class RoomRegistry {
     return room;
   }
 
-  create(id, name, { visibility = 'public', avatar = '' } = {}) {
+  create(id, name, { visibility = 'public', avatar = '', capacity = this.maxPlayers } = {}) {
     if (this.membership.has(id)) throw new RoomError('ALREADY_IN_ROOM', 'Sal de tu sala actual.');
     if (this.rooms.size >= this.maxRooms) throw new RoomError('SERVER_FULL', 'Hay demasiadas salas. Inténtalo luego.');
     if (!['public', 'private'].includes(visibility)) throw new RoomError('BAD_VISIBILITY', 'Tipo de sala inválido.');
@@ -58,7 +59,7 @@ export class RoomRegistry {
     const room = {
       code, visibility, hostId: id, mapId: MAPS[0], phase: 'lobby', started: false,
       matchId: null, seed: null, winnerId: null, createdAt: ++this.created,
-      maxPlayers: this.maxPlayers,
+      maxPlayers: Math.min(this.maxPlayers, capacity), spectators: new Map(), lineup: null,
       players: new Map([[id, { id, name: displayName(name), avatar: publicAvatar(avatar),
         fighter: null, ready: false, loaded: false }]]),
     };
@@ -67,27 +68,34 @@ export class RoomRegistry {
     return this.snapshot(room);
   }
 
-  publicRooms(limit = 40) {
+  publicRooms(limit = 40, modern = true) {
     return [...this.rooms.values()]
-      .filter(room => room.visibility === 'public' && room.phase === 'lobby' &&
-        room.players.size < room.maxPlayers)
+      .filter(room => room.visibility === 'public' && (modern || (room.maxPlayers<=5 && room.phase==='lobby' && room.players.size<room.maxPlayers)) && (room.spectators.size < MAX_SPECTATORS ||
+        (room.phase === 'lobby' && room.players.size < room.maxPlayers)))
       .sort((a, b) => b.players.size - a.players.size || a.createdAt - b.createdAt)
       .slice(0, Math.max(1, Math.min(40, limit)))
       .map(room => ({
         code: room.code, host: room.players.get(room.hostId)?.name || 'Jugador',
         mapId: room.mapId, players: room.players.size, maxPlayers: room.maxPlayers,
+        phase:room.phase, spectators:room.spectators.size, maxSpectators:MAX_SPECTATORS,
         members: [...room.players.values()].map(p => ({ name: p.name, avatar: p.avatar })),
       }));
   }
 
-  join(id, code, name, avatar = '') {
+  join(id, code, name, avatar = '', watch = false) {
     if (this.membership.has(id)) throw new RoomError('ALREADY_IN_ROOM', 'Sal de tu sala actual.');
     if (typeof code !== 'string' || !/^[A-HJ-NP-Z2-9]{6}$/.test(code.trim().toUpperCase())) {
       throw new RoomError('BAD_CODE', 'El código debe tener seis caracteres.');
     }
     const room = this.rooms.get(code.trim().toUpperCase());
     if (!room) throw new RoomError('NOT_FOUND', 'No encontramos esa sala.');
-    if (room.players.size >= room.maxPlayers) throw new RoomError('FULL', 'La sala está llena (5/5).');
+    if(watch){
+      if(room.spectators.size>=MAX_SPECTATORS)throw new RoomError('FULL','Las 10 plazas de espectador están ocupadas.');
+      room.spectators.set(id,{id,name:displayName(name)});
+      this.membership.set(id,room.code);
+      return this.snapshot(room);
+    }
+    if (room.players.size >= room.maxPlayers) throw new RoomError('FULL', 'La sala está llena.');
     if (room.phase !== 'lobby') throw new RoomError('IN_PROGRESS', 'La partida ya comenzó.');
     room.players.set(id, { id, name: displayName(name), avatar: publicAvatar(avatar),
       fighter: null, ready: false, loaded: false });
@@ -96,8 +104,8 @@ export class RoomRegistry {
     return this.snapshot(room);
   }
 
-  joinPublic(id, name, avatar = '') {
-    const room = this.publicRooms(1)[0];
+  joinPublic(id, name, avatar = '', modern = true) {
+    const room = [...this.rooms.values()].filter(r=>r.visibility==='public'&&(modern||r.maxPlayers<=5)&&r.phase==='lobby'&&r.players.size<r.maxPlayers).sort((a,b)=>b.players.size-a.players.size)[0];
     if (!room) throw new RoomError('NO_PUBLIC_ROOMS', 'No hay salas libres. Crea la primera.');
     return this.join(id, room.code, name, avatar);
   }
@@ -156,6 +164,7 @@ export class RoomRegistry {
     if (room.phase !== 'loading') throw new RoomError('NOT_LOADING', 'La partida no está cargando.');
     room.players.get(id).loaded = true;
     if ([...room.players.values()].every(p => p.loaded)) {
+      room.lineup = [...room.players.values()].map(p=>({...p}));
       room.phase = 'playing';
       room.started = true;
     }
@@ -174,11 +183,11 @@ export class RoomRegistry {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new RoomError('BAD_PAYLOAD', 'El evento debe ser un objeto.');
     }
-    if (JSON.stringify(payload).length > 2048) {
+    if (JSON.stringify(payload).length > (kind==='state'?8192:2048)) {
       throw new RoomError('TOO_LARGE', 'El evento es demasiado grande.');
     }
     const recipients = kind === 'input' ? [room.hostId] :
-      [...room.players.keys()].filter(playerId => playerId !== id);
+      [...room.players.keys(), ...room.spectators.keys()].filter(playerId => playerId !== id);
     return { to: recipients, from: id, kind, payload };
   }
 
@@ -218,12 +227,14 @@ export class RoomRegistry {
     const room = this.rooms.get(code);
     this.membership.delete(id);
     if (!room) return null;
+    if(room.spectators.delete(id))return this.snapshot(room);
     const hostLeft = id === room.hostId;
     const inCombat = room.phase === 'playing';
     room.players.delete(id);
     if (room.players.size === 0) {
       this.rooms.delete(code);
-      return null;
+      for(const member of room.spectators.keys())this.membership.delete(member);
+      return room.spectators.size?{closed:true,spectators:[...room.spectators.values()],players:[]}:null;
     }
     if (hostLeft || !inCombat) {
       // If the authoritative host quits, combat cannot safely continue.
@@ -246,9 +257,11 @@ export class RoomRegistry {
       code: room.code, visibility: room.visibility, hostId: room.hostId,
       mapId: room.mapId, phase: room.phase, started: room.started,
       matchId: room.matchId, seed: room.seed, winnerId: room.winnerId,
-      maxPlayers: room.maxPlayers,
+      maxPlayers: room.maxPlayers, maxSpectators:MAX_SPECTATORS, spectators:[...room.spectators.values()],
+      lineup:room.phase==='playing'?room.lineup:null,
       players: [...room.players.values()].map(p => ({ ...p })),
     };
   }
 }
+
 
