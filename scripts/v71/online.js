@@ -104,10 +104,10 @@
       '<span class="rift71-cine-foot">OTRA RONDA · MISMOS RIVALES · TÚ DECIDES</span>'+
       '</div>';
     finale.dataset.result=tied?'draw':iWon?'win':'loss';
-    finale.querySelector('[data-cine-title]').textContent=tied?'EMPATE':iWon?'VICTORIA':'DERROTA';
+    finale.querySelector('[data-cine-title]').textContent=tied?'EMPATE':match.watching?'RESULTADO':iWon?'VICTORIA':'DERROTA';
     finale.querySelector('[data-cine-winner]').textContent=winner?
       `${winner.name.toUpperCase()} · ÚLTIMO EN PIE`:'LA GRIETA NO DEJÓ SOBREVIVIENTES';
-    finale.querySelector('[data-cine-message]').textContent=iWon?
+    finale.querySelector('[data-cine-message]').textContent=match.watching?'Partida terminada.':iWon?
       'El escenario cayó en silencio. Tu leyenda acaba de empezar.':
       tied?'No hubo vencedor. La próxima grieta espera.':
       'Perdiste este combate, no la oportunidad de volver.';
@@ -120,7 +120,7 @@
   function returnToRoom() {
     if(!match?.finished)return;
     // A result is not a "leave": keep the verified player in their room.
-    lobby()?.returnToRoom?.();
+    if(!match.watching)lobby()?.returnToRoom?.();
     stop(false);
   }
 
@@ -129,13 +129,15 @@
     const info=event?.detail||{};
     const room=lobby()?.getRoom?.();
     const self=currentUser();
-    if(!roomIsPlaying(room)||!self||!room.players.some(m=>m.id===self)||
-       !Number.isInteger(MAP_INDEX[info.mapId])||room.players.length<2||
-       room.players.length>5||!info.matchId||room.matchId!==info.matchId)return;
-    const selfMember=room.players.find(x=>x.id===self);
-    const rival=room.players.find(x=>x.id!==self);
+    const watching=room?.spectators?.some(m=>m.id===self);
+    const lineup=room?.lineup||room?.players||[];
+    if(!roomIsPlaying(room)||!self||(!watching&&!room.players.some(m=>m.id===self))||
+       !Number.isInteger(MAP_INDEX[info.mapId])||lineup.length<2||
+       lineup.length>10||!info.matchId||room.matchId!==info.matchId)return;
+    const selfMember=watching?lineup[0]:room.players.find(x=>x.id===self);
+    const rival=lineup.find(x=>x.id!==selfMember.id);
     if(!Number.isInteger(selfMember.fighter)||!Number.isInteger(rival?.fighter)||
-       !room.players.every(x=>Number.isInteger(x.fighter)&&x.fighter>=0&&x.fighter<118))return;
+       !lineup.every(x=>Number.isInteger(x.fighter)&&x.fighter>=0&&x.fighter<118))return;
     let combatStarted=false;
     try {
       stage=MAP_INDEX[info.mapId];
@@ -145,16 +147,17 @@
       startCombat();
       combatStarted=true;
       cancelAnimationFrame(raf);
-      const players=room.players.map((member,index)=>newUnit(member,index,room.players.length));
+      const players=lineup.map((member,index)=>newUnit(member,index,lineup.length));
       p=players[0].unit;e=players[1].unit;
-      match={id:info.matchId,host:info.hostId===self,self,players,
+      match={id:info.matchId,host:info.hostId===self,self,players,watching,
         inputSeq:0,stateSeq:-1,finished:false,winner:null,raf:0,
         at:performance.now(),lastInput:0,lastSnapshot:0,lastDraw:0,elapsed:0};
+      document.body.classList.toggle('rift75-spectating',!!watching);
       showControls();
       lobby()?.close?.();
       const shortcut=document.getElementById('rift71-open');
       if(shortcut)shortcut.hidden=true;
-      banner('TODOS CONTRA TODOS · UN K.O. Y QUEDAS ELIMINADO');
+      banner(watching?'GRADA · ESPECTANDO EN DIRECTO':'TODOS CONTRA TODOS · UN K.O. Y QUEDAS ELIMINADO');
       match.raf=requestAnimationFrame(frame);
     } catch(error) {
       console.error('Rift online start failed',error);
@@ -332,6 +335,7 @@
 
   function nonHostInput(now) {
     if(!match||match.finished)return;
+    if(match.watching)return;
     const command=buttonMask();
     const local=match.players.find(x=>x.id===match.self);
     if(!local?.alive)return;
@@ -426,7 +430,7 @@
     c.restore();
     const width=247;
     match.players.forEach((actor,index)=>{
-      const x=8+index*(width+8),y=13,unit=actor.unit;
+      const x=8+(index%5)*(width+8),y=13+Math.floor(index/5)*68,unit=actor.unit;
       c.save();c.globalAlpha=actor.alive?1:.5;
       c.fillStyle='#0b0d22d9';c.fillRect(x,y,width,64);
       c.strokeStyle=actor.id===match.self?'#fff1b6':unit.r.col;
@@ -463,7 +467,7 @@
 
   function stop(sendLeave=false){
     const old=match;if(!old)return;
-    match=null;
+    match=null;document.body.classList.remove('rift75-spectating');
     cancelAnimationFrame(old.raf);
     if(ui){ui.remove();ui=null;}
     if(finale){finale.remove();finale=null;}
