@@ -47,7 +47,7 @@ export async function createRiftServer({
       return;
     }
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ status: 'ok', rooms: rooms.size, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS }));
+    res.end(JSON.stringify({ status: 'ok', rooms: rooms.size, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS, maxSpectators:10 }));
   });
   const wss = new WebSocketServer({
     server, maxPayload: 16384, perMessageDeflate: false, clientTracking: true,
@@ -59,15 +59,16 @@ export async function createRiftServer({
   function sendTo(id, data) { send(clients.get(id), data); }
   function broadcast(snapshot) {
     if (!snapshot) return;
-    for (const member of snapshot.players) sendTo(member.id, { type: 'room', ...snapshot });
+    for (const member of [...snapshot.players,...snapshot.spectators]) sendTo(member.id, snapshot.closed?{type:'left'}:{ type:'room', ...snapshot });
   }
   function eventToRoom(snapshot, event) {
     if (!snapshot) return;
-    for (const member of snapshot.players) sendTo(member.id, event);
+    for (const member of [...snapshot.players,...snapshot.spectators]) sendTo(member.id, event);
   }
   function lobbyList() {
+    const legacy={type:"rooms",rooms:rooms.publicRooms(40,false)};
     const list = { type: 'rooms', rooms: rooms.publicRooms() };
-    for (const ws of clients.values()) send(ws, list);
+    for (const ws of clients.values()) send(ws, ws.rift75?list:legacy);
   }
   function sendError(ws, error) {
     const reason = error instanceof RoomError ? error : new RoomError('INTERNAL', 'Ocurrió un error.');
@@ -122,11 +123,12 @@ export async function createRiftServer({
           avatar = publicAvatar(message.avatar);
           const existing = identities.get(uid);
           if (existing && existing !== ws) existing.close(1008, 'Account connected elsewhere');
+          ws.rift75=message.protocol===75;
           identities.set(uid, ws);
           clients.set(id, ws);
           clearTimeout(authTimer);
-          send(ws, { type: 'welcome', playerId: id, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS });
-          send(ws, { type: 'rooms', rooms: rooms.publicRooms() });
+          send(ws, { type: 'welcome', playerId: id, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS, maxSpectators:10 });
+          send(ws, { type: 'rooms', rooms: rooms.publicRooms(40,ws.rift75) });
         } catch {
           sendError(ws, new RoomError('AUTH_FAILED', 'Tu sesión de Firebase expiró. Vuelve a entrar.'));
           ws.close(1008, 'Authentication failed');
@@ -136,15 +138,19 @@ export async function createRiftServer({
 
       try {
         if (message.type === 'list') {
-          send(ws, { type: 'rooms', rooms: rooms.publicRooms() });
+          send(ws, { type: 'rooms', rooms: rooms.publicRooms(40,ws.rift75) });
         } else if (message.type === 'create') {
-          broadcast(rooms.create(id, name, { visibility: message.visibility, avatar }));
+          broadcast(rooms.create(id, name, { visibility: message.visibility, avatar, capacity:ws.rift75?10:5 }));
           lobbyList();
         } else if (message.type === 'join') {
-          broadcast(rooms.join(id, message.code, name, avatar));
+          const target=typeof message.code==='string'?rooms.rooms.get(message.code.trim().toUpperCase()):null;
+          if(!ws.rift75 && (target?.maxPlayers>5||message.role==='spectator'))throw new RoomError('UPDATE','Esta sala requiere la edición V75.');
+          const view = rooms.join(id, message.code, name, avatar, message.role==='spectator');
+          broadcast(view);
+          if(message.role==='spectator' && view.phase==='playing')send(ws,{type:'match_start',matchId:view.matchId,mapId:view.mapId,hostId:view.hostId,seed:view.seed});
           lobbyList();
         } else if (message.type === 'quick_join') {
-          broadcast(rooms.joinPublic(id, name, avatar));
+          broadcast(rooms.joinPublic(id, name, avatar, ws.rift75));
           lobbyList();
         } else if (message.type === 'avatar_update') {
           avatar = publicAvatar(message.avatar);
@@ -232,4 +238,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const rift = await createRiftServer();
   console.log(`Anime Rift V71 room server on ${process.env.RIFT_HOST || '127.0.0.1'}:${rift.port}`);
 }
+
 
