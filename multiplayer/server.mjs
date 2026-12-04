@@ -33,12 +33,36 @@ export async function createRiftServer({
   host = process.env.RIFT_HOST || '127.0.0.1',
   port = Number(process.env.PORT || 8787),
   verifyToken,
+  ratingStore,
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT inválido.');
   const verify = verifyToken || await firebaseVerifier();
   const rooms = new RoomRegistry();
   const clients = new Map();
   const identities = new Map();
+  const waiting = new Map(), duels = new Map();
+  const board = async () => ratingStore || (await import('firebase-admin/firestore')).getFirestore();
+  const key = uid => Buffer.from(uid).toString('base64url');
+  async function settle(duel, winner){
+    if(duel.settling)return;duel.settling=true;
+    try{
+      const db=await board(), receipt=db.collection('riftRankMatches').doc(duel.matchId);
+      await db.runTransaction(async tx=>{
+        if((await tx.get(receipt)).exists)return;
+        const refs=duel.members.map(m=>db.collection('riftRatings').doc(key(m.uid)));
+        const docs=await tx.getAll(...refs);
+        const pts=docs.map(d=>Number(d.get('points'))||0);
+        for(const [i,m] of duel.members.entries()){
+          const delta=winner==='EMPATE'?0:m.id===winner?30:-20;
+          tx.set(refs[i],{name:m.name,points:Math.max(0,pts[i]+delta),games:(docs[i].get('games')||0)+1});
+        }
+        tx.create(receipt,{winner,at:Date.now()});
+      });
+      for(const m of duel.members)sendTo(m.id,{type:'rank_notice',message:'Resultado registrado en la clasificación.'});
+    }catch{
+      for(const m of duel.members)sendTo(m.id,{type:'rank_notice',message:'No se pudo guardar el resultado ranked.'});
+    }finally{for(const m of duel.members)if(duels.get(m.id)===duel)duels.delete(m.id);}
+  }
 
   const server = http.createServer((req, res) => {
     if (req.method !== 'GET' || req.url !== '/health') {
@@ -59,7 +83,7 @@ export async function createRiftServer({
   function sendTo(id, data) { send(clients.get(id), data); }
   function broadcast(snapshot) {
     if (!snapshot) return;
-    for (const member of snapshot.players) sendTo(member.id, { type: 'room', ...snapshot });
+    for (const member of snapshot.players) sendTo(member.id, { type: 'room', ...snapshot,ranked:duels.has(member.id) });
   }
   function eventToRoom(snapshot, event) {
     if (!snapshot) return;
@@ -125,7 +149,7 @@ export async function createRiftServer({
           identities.set(uid, ws);
           clients.set(id, ws);
           clearTimeout(authTimer);
-          send(ws, { type: 'welcome', playerId: id, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS });
+          send(ws, { type: 'welcome', ranked:true, playerId: id, fighters: FIGHTER_COUNT, maxPlayers: MAX_PLAYERS });
           send(ws, { type: 'rooms', rooms: rooms.publicRooms() });
         } catch {
           sendError(ws, new RoomError('AUTH_FAILED', 'Tu sesión de Firebase expiró. Vuelve a entrar.'));
@@ -135,6 +159,37 @@ export async function createRiftServer({
       }
 
       try {
+        if(message.type==='rank_table'){
+          try{
+            const db=await board();const [rows,own]=await Promise.all([db.collection('riftRatings').orderBy('points','desc').limit(100).get(),db.collection('riftRatings').doc(key(uid)).get()]);
+            send(ws,{type:'rank_table',points:own.get('points')||0,rows:rows.docs.map(d=>({name:d.get('name'),points:d.get('points')}))});
+          }catch{send(ws,{type:'rank_notice',message:'La clasificación global no está disponible.'});}
+          return;
+        }
+        if(message.type==='rank_cancel'){waiting.delete(id);send(ws,{type:'rank_notice',message:'Búsqueda cancelada.'});return;}
+        if(message.type==='rank_queue'){
+          if(rooms.membership.has(id)||duels.has(id))throw new RoomError('IN_ROOM','Sal de la sala actual.');
+          if(waiting.has(id))return;
+          const next=waiting.values().next().value,member={id,uid,name,avatar};
+          if(!next){waiting.set(id,member);send(ws,{type:'rank_notice',message:'Buscando rival para ranked 1 contra 1…'});return;}
+          waiting.delete(next.id);
+          const first=rooms.create(next.id,next.name,{visibility:'private',avatar:next.avatar});
+          rooms.findMember(next.id).maxPlayers=2;rooms.findMember(next.id).rankOnly=true;const snap=rooms.join(id,first.code,name,avatar);
+          const duel={members:[next,member],matchId:null,reports:new Map()};
+          duels.set(next.id,duel);duels.set(id,duel);broadcast(snap);
+          eventToRoom(snap,{type:'rank_notice',message:'Duelo ranked · Elige tu luchador y confirma.'});return;
+        }
+        const duel=duels.get(id);
+        if(message.type==='rank_report'){
+          if(!duel||message.matchId!==duel.matchId||!duel.matchId)return;
+          const completed=rooms.findMember(id);if(completed.phase!=='results'||completed.winnerId!==message.winnerId)return;
+          if(message.winnerId!=='EMPATE'&&!duel.members.some(m=>m.id===message.winnerId))return;
+          duel.reports.set(id,message.winnerId);
+          if(duel.reports.size===2&&new Set(duel.reports.values()).size===1)await settle(duel,message.winnerId);
+          return;
+        }
+        if(['join','create','quick_join'].includes(message.type))waiting.delete(id);
+        if(message.type==='join'&&[...duels.keys()].some(pid=>rooms.membership.get(pid)===String(message.code).trim().toUpperCase()))throw new RoomError('RANKED','Duelo reservado.');
         if (message.type === 'list') {
           send(ws, { type: 'rooms', rooms: rooms.publicRooms() });
         } else if (message.type === 'create') {
@@ -166,6 +221,7 @@ export async function createRiftServer({
           const snapshot = rooms.loaded(id);
           broadcast(snapshot);
           if (snapshot.started) {
+            if(duel)duel.matchId=snapshot.matchId;
             eventToRoom(snapshot, { type: 'match_start', hostId: snapshot.hostId,
               mapId: snapshot.mapId, matchId: snapshot.matchId, seed: snapshot.seed });
           }
@@ -179,9 +235,10 @@ export async function createRiftServer({
           broadcast(snapshot);
           lobbyList();
         } else if (message.type === 'return') {
-          broadcast(rooms.returnToLobby(id));
+          if(duel||rooms.findMember(id).rankOnly){broadcast(rooms.leave(id));send(ws,{type:'left'});}else broadcast(rooms.returnToLobby(id));
           lobbyList();
         } else if (message.type === 'leave') {
+          abandon();
           broadcast(rooms.leave(id));
           send(ws, { type: 'left' });
           lobbyList();
@@ -193,9 +250,17 @@ export async function createRiftServer({
 
     ws.on('close', cleanup);
     ws.on('error', cleanup);
+    function abandon(){
+      waiting.delete(id);
+      const duel=duels.get(id);if(!duel)return;
+      const other=duel.members.find(m=>m.id!==id);
+      if(duel.matchId&&!duel.reports.size){void settle(duel,other.id);return;}
+      if(!duel.settling){for(const m of duel.members)duels.delete(m.id);}
+    }
     function cleanup() {
       if (closed) return;
       closed = true;
+      abandon();
       clearTimeout(authTimer);
       clients.delete(id);
       if (uid && identities.get(uid) === ws) identities.delete(uid);
@@ -232,4 +297,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const rift = await createRiftServer();
   console.log(`Anime Rift V71 room server on ${process.env.RIFT_HOST || '127.0.0.1'}:${rift.port}`);
 }
+
 
