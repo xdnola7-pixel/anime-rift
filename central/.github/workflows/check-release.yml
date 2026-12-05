@@ -1,0 +1,49 @@
+name: Verificar candidato Anime Rift
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag vX.Y.Z del release candidato
+        required: true
+permissions:
+  contents: write
+  attestations: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    environment: rift-release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      REPO: ${{ github.repository }}
+      PUBLISHER: ${{ vars.WINDOWS_SIGNER_THUMBPRINT }}
+      PROTOCOL: ${{ vars.GAME_PROTOCOL }}
+    steps:
+      - name: Validar archivos y generar catálogo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          if($env:TAG -notmatch '^v[1-9]\d*\.\d+\.\d+$'){throw 'Tag inválido'}
+          gh release download $env:TAG -R $env:REPO -D artifacts -p '*.exe' -p '*.apk' -p '*Web.zip'
+          $files=@{}
+          foreach($pair in @(@('windows','*.exe'),@('android','*.apk'),@('web','*Web.zip'))){
+            $items=@(Get-ChildItem artifacts -Filter $pair[1]); if($items.Count -ne 1){throw "Cantidad inválida $pair"}
+            $f=$items[0]
+            gh attestation verify $f.FullName --repo $env:REPO
+            $files[$pair[0]]=@{name=$f.Name;sha256=(Get-FileHash $f.FullName).Hash.ToLowerInvariant()}
+          }
+          $exe=(Get-ChildItem artifacts/*.exe)
+          $signature=Get-AuthenticodeSignature $exe
+          if(!$env:PUBLISHER -or $signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $env:PUBLISHER){throw 'Firma Windows incorrecta'}
+          $tools=Get-ChildItem "$env:ANDROID_HOME/build-tools" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $apk=(Get-ChildItem artifacts/*.apk).FullName
+          $cert=(& "$tools/apksigner.bat" verify --print-certs $apk) -join "`n"
+          if($cert -notmatch '(?im)^Signer #1 certificate SHA-1 digest: 33483800874a6807398c8878cc539e344ff42e4c\s*$'){throw 'El APK no tiene la firma V86'}
+          $meta=(& "$tools/aapt.exe" dump badging $apk) -join "`n"
+          if($meta -notmatch "package: name='com\.animerift\.p86'" -or !$meta.Contains("versionName='$($env:TAG.Substring(1))'")){throw 'Paquete o versión incorrectos'}
+          Expand-Archive (Get-ChildItem artifacts/*Web.zip).FullName webroot
+          foreach($file in @('sw.js','manifest.webmanifest','index.html')){if(!(Test-Path "webroot/$file")){throw "Falta $file"}}
+          if(!$env:PROTOCOL){throw 'Configura GAME_PROTOCOL'}
+          @{version=$env:TAG.Substring(1);package='com.animerift.p86';protocol=[int]$env:PROTOCOL;files=$files}|ConvertTo-Json -Depth 5|Set-Content rift-build.json -Encoding utf8NoBOM
+          gh release upload $env:TAG rift-build.json -R $env:REPO
