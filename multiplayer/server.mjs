@@ -37,6 +37,18 @@ export async function createRiftServer({
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT inválido.');
   const verify = verifyToken || await firebaseVerifier();
+  let channel = {required:false, maintenance:false};
+  async function refreshChannel() {
+    try {
+      const response = await fetch('https://anime-rift-central.onrender.com/v1/channel', {signal:AbortSignal.timeout(5000)});
+      if (!response.ok) return;
+      const next = await response.json();
+      if (typeof next.required === 'boolean' && typeof next.maintenance === 'boolean') channel=next;
+    } catch { /* Keep last known policy during outages. */ }
+  }
+  void refreshChannel();
+  const channelTimer=setInterval(refreshChannel,60000);
+  channelTimer.unref();
   const rooms = new RoomRegistry();
   const clients = new Map();
   const identities = new Map();
@@ -108,6 +120,7 @@ export async function createRiftServer({
     let name = 'Jugador';
     let avatar = '';
     let authenticating = false;
+    let buildVersion=null, protocol=71;
     let closed = false;
     let counted = 0;
     let windowStart = Date.now();
@@ -141,6 +154,8 @@ export async function createRiftServer({
             throw new Error('Token inválido.');
           }
           uid = verified.uid;
+          buildVersion=message.buildVersion;
+          protocol=message.protocol ?? 71;
           // Firebase identity takes priority over a client-supplied nickname.
           name = cleanName(verified.name || message.name || 'Jugador');
           avatar = publicAvatar(message.avatar);
@@ -159,6 +174,16 @@ export async function createRiftServer({
       }
 
       try {
+        if (['create','join','quick_join','ready','rank_queue'].includes(message.type)) {
+          if (channel.maintenance) throw new RoomError('MAINTENANCE','Mantenimiento en curso.');
+          if (protocol!==71) throw new RoomError('INCOMPATIBLE_PROTOCOL','Protocolo incompatible.');
+          if (channel.required && channel.release) {
+            const parse = s => typeof s==='string' && /^\d+\.\d+\.\d+$/.test(s) ? s.split('.').map(Number) : null;
+            const actual=parse(buildVersion), minimum=parse(channel.release.version);
+            const diff=actual && minimum ? actual.map((x,i)=>x-minimum[i]).find(x=>x!==0) || 0 : -1;
+            if(diff<0) throw new RoomError('UPDATE_REQUIRED','Actualiza Anime Rift antes de entrar.');
+          }
+        }
         if(message.type==='rank_table'){
           try{
             const db=await board();const [rows,own]=await Promise.all([db.collection('riftRatings').orderBy('points','desc').limit(100).get(),db.collection('riftRatings').doc(key(uid)).get()]);
@@ -288,6 +313,7 @@ export async function createRiftServer({
       clearInterval(heartbeat);
       for (const ws of wss.clients) ws.terminate();
       await new Promise(resolve => wss.close(resolve));
+      clearInterval(channelTimer);
       await new Promise(resolve => server.close(resolve));
     },
   };
