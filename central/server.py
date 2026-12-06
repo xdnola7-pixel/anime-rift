@@ -14,6 +14,13 @@ owner = 239892810
 root = Path(__file__).resolve().parent
 database = os.environ.get('DATABASE_PATH', ':memory:')
 api = 'https://api.github.com/repos/' + repo
+client_id = os.getenv('GH_CLIENT_ID', '').strip()
+legacy_id = os.getenv('GH', '').strip()
+if not client_id and re.fullmatch(r'(?:Ov23li[A-Za-z0-9]{14}|[0-9a-fA-F]{20})', legacy_id):
+    client_id = legacy_id
+callback_url = os.getenv('CALLBACK_URL', 'https://anime-rift-central.onrender.com/callback')
+def login_ready():
+    return bool(client_id and os.getenv('GH_CLIENT_SECRET'))
 fields = ['nombre','novedades','contenido','mejoras','buffs','nerfs','correcciones','anuncios']
 platforms = {'windows':'.exe','android':'.apk','web':'.zip'}
 def db():
@@ -33,7 +40,7 @@ if database != ':memory:': initialize()
 def health(): return jsonify(service='anime-rift-central', required_allowed=False)
 
 def configured():
-    return all(os.environ.get(k) for k in ('SESSION_SECRET','GH_CLIENT_ID','GH_CLIENT_SECRET','GH_READ_TOKEN','CALLBACK_URL','DATABASE_PATH','GAME_PROTOCOL')) and database != ':memory:'
+    return all(os.environ.get(k) for k in ('SESSION_SECRET','GH_READ_TOKEN','DATABASE_PATH','GAME_PROTOCOL')) and login_ready() and database != ':memory:'
 
 def gh(path, stream=False):
     r = requests.get(api+path, headers={'Authorization':'Bearer '+os.environ['GH_READ_TOKEN'],
@@ -43,9 +50,9 @@ def gh(path, stream=False):
 @app.before_request
 def protect():
     if request.path in ('/','/admin') and session.get('owner') != owner: return redirect('/login')
-    if request.path=='/login' and not configured(): return 'Anime Rift · Central de actualizaciones. Configuración privada del propietario pendiente.',503
+    if request.path in ('/login','/callback') and not login_ready(): return 'Anime Rift · Central de actualizaciones. Configuración privada del propietario pendiente.',503
     if not configured() and request.path=='/v1/channel': return jsonify(required=False,maintenance=False,id=None,release=None)
-    if not configured() and request.path!='/health': abort(503)
+    if not configured() and request.path not in ('/health','/login','/callback','/admin','/admin/state'): abort(503)
     if request.path.startswith('/admin'):
         if session.get('owner') != owner: abort(401)
         if request.method != 'GET' and not hmac.compare_digest(request.headers.get('X-Rift-CSRF',''),session['csrf']): abort(403)
@@ -63,12 +70,12 @@ def headers(resp):
 def login():
     session.clear()
     session['state']=secrets.token_urlsafe(32)
-    return redirect('https://github.com/login/oauth/authorize?'+urlencode({'client_id':os.environ['GH_CLIENT_ID'],'state':session['state'],'redirect_uri':os.environ['CALLBACK_URL']}))
+    return redirect('https://github.com/login/oauth/authorize?'+urlencode({'client_id':client_id,'state':session['state'],'redirect_uri':callback_url}))
 @app.get('/callback')
 def callback():
     state=session.pop('state',None)
     if not state or not hmac.compare_digest(state,request.args.get('state','')): abort(403)
-    r=requests.post('https://github.com/login/oauth/access_token',json={'client_id':os.environ['GH_CLIENT_ID'],'client_secret':os.environ['GH_CLIENT_SECRET'],'code':request.args.get('code'),'redirect_uri':os.environ['CALLBACK_URL']},headers={'Accept':'application/json'},timeout=15)
+    r=requests.post('https://github.com/login/oauth/access_token',json={'client_id':client_id,'client_secret':os.environ['GH_CLIENT_SECRET'],'code':request.args.get('code'),'redirect_uri':callback_url},headers={'Accept':'application/json'},timeout=15)
     token=r.json().get('access_token')
     if not token: abort(403)
     user=requests.get('https://api.github.com/user',headers={'Authorization':'Bearer '+token},timeout=15).json()
@@ -80,6 +87,8 @@ def callback():
 def panel(): return send_from_directory(root/'public','admin.html')
 @app.get('/admin/state')
 def state():
+    if not configured():
+        return jsonify(csrf=session['csrf'], drafts=[], history=[], policy=dict(active=None,required=False,maintenance=False))
     with db() as cx:
         items=lambda table:[dict(id=row['id'],**json.loads(row['body'])) for row in cx.execute('SELECT * FROM '+table+' ORDER BY id DESC')]
         return jsonify(csrf=session['csrf'],drafts=items('drafts'),history=items('history'),policy=dict(cx.execute('SELECT * FROM policy').fetchone()))
